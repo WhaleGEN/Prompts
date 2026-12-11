@@ -44,7 +44,7 @@ code{font:13.5px var(--mono);background:var(--iw);padding:1px 5px;border-radius:
 .engines b{font-weight:500;font-size:22px;line-height:1}.engines p{font-size:15px;color:var(--ink86)}
 @media(max-width:820px){.engines{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:24px}}
 </style>
-<nav class="nav" aria-label="Sections"><span class="sq"></span><a href="#course">Course</a><a href="#gloss">Jargon</a><a href="#ilab">Incident lab</a><a href="#map">Product map</a><a href="#lab">More pricers</a><a href="#flow">Booking flow</a><a href="#weak">Engineering</a><a href="#plan">Study plan</a></nav>
+<nav class="nav" aria-label="Sections"><span class="sq"></span><a href="#fix">Fixings</a><a href="#course">Course</a><a href="#gloss">Jargon</a><a href="#ilab">Incident lab</a><a href="#map">Product map</a><a href="#lab">More pricers</a><a href="#flow">Booking flow</a><a href="#weak">Engineering</a><a href="#plan">Study plan</a></nav>
 
 <header class="band hero">
   <span class="chip">Equity Derivatives · Incident-Driven Course</span>
@@ -59,6 +59,125 @@ code{font:13.5px var(--mono);background:var(--iw);padding:1px 5px;border-radius:
     <div><span class="lbl">Engine 4 · Rates hybrid</span><b>CMS &amp; Swaptions</b><p>CMS range accruals, swaption vol cubes. SABR plus convexity adjustment. Peripheral on an equity desk.</p></div>
   </div>
 </header>
+
+<style>
+.fx-def{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--ink);margin-top:26px}
+.fx-def>div{border-left:1px solid var(--hair);padding:10px 14px 16px;display:grid;gap:6px;align-content:start;position:relative}
+.fx-def b{font-weight:500;font-size:21px;line-height:1.02}.fx-def p{font-size:14.5px;color:var(--ink86)}
+.fx-def>div:not(:last-child)::after{content:"→";position:absolute;right:-9px;top:8px;font:16px var(--mono);background:var(--bg);padding:0 2px}
+@media(max-width:820px){.fx-def{grid-template-columns:repeat(2,minmax(0,1fr))}.fx-def>div::after{display:none}}
+.ledger{width:100%;border-collapse:collapse;font:13px var(--mono)}.ledger th{background:var(--wash);font-weight:400;text-align:right}.ledger th:first-child,.ledger td:first-child{text-align:left}
+.ledger th,.ledger td{border-top:1px solid var(--hair);padding:5px 8px;text-align:right;white-space:nowrap}.ledger td.use{background:var(--ink);color:var(--bg)}
+@keyframes fl{from{background:var(--ink);color:var(--bg)}to{background:transparent}}.ledger tr.new td{animation:fl 1.2s ease-out}
+.btns{display:flex;flex-wrap:wrap;gap:6px}.btns button{font:400 14px var(--mono);border:1px solid var(--ink);background:var(--paper);color:var(--ink);padding:8px 12px;min-height:44px;cursor:pointer}
+.btns button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.rec{font:13px/1.6 var(--mono);border:1px solid var(--ink);background:var(--paper)}.rec div{display:grid;grid-template-columns:9em minmax(0,1fr);border-top:1px solid var(--hair);padding:3px 10px}.rec div:first-child{border-top:0;background:var(--ink);color:var(--bg);font:18px var(--pix)}
+</style>
+<section class="band" id="fix" style="border-top:1px solid var(--hair)">
+  <div class="wrap">
+    <span class="lbl">Foundations · Fixings from zero</span>
+    <h2 style="margin-top:10px">A Fixing Is a Photograph of a Price, Not a Payment</h2>
+    <div class="spine" style="margin-top:20px">
+      <p><b style="font-weight:500">No, a fixing isn't a coupon.</b> A price moves all day. A contract can't pay off a moving target, so it names one exact moment and one exact source: "the official closing price of BIP on the Toronto Stock Exchange on 3 March". The number recorded at that moment is the <b style="font-weight:500">fixing</b>. It's an <i>input</i>. The coupon is an <i>output</i>, a payment the term-sheet formula computes from one or more fixings.</p>
+      <p>Think of a football score. The ball moves for 90 minutes, but the bet settles on the score <i>at the final whistle</i>, as published by the league. The whistle is the fixing time, the league is the source, and the score is the fixing. Whatever happened at minute 60 doesn't matter, however dramatic.</p>
+    </div>
+    <div class="fx-def">
+      <div><span class="lbl">1 · Market</span><b>Price moves continuously</b><p>Thousands of trades a day. Nothing in the contract refers to these directly.</p></div>
+      <div><span class="lbl">2 · Fixing</span><b>One number is frozen</b><p>At the contract's named time, from its named source, on a scheduled date. Stored permanently.</p></div>
+      <div><span class="lbl">3 · Formula</span><b>The term sheet applies rules</b><p>"If fixing ≥ 85% of the initial fixing, pay 2.5%." "Average the 12 fixings." "Σ ln² of daily fixings."</p></div>
+      <div><span class="lbl">4 · Event</span><b>Cashflows &amp; state change</b><p>Coupon paid, note autocalled, accrual counted, swap reset, final redemption.</p></div>
+    </div>
+
+    <h3 style="margin-top:44px">Watch fixings being taken</h3>
+    <div class="win"><div class="win__bar"><span>FIXING.TAPE — One Trading Day at a Time</span><span>Foundations</span></div>
+      <div class="win__body" style="grid-template-columns:minmax(0,1fr)">
+        <div style="display:grid;gap:10px">
+          <div class="btns" id="tp-type" role="group" aria-label="Fixing definition"><button type="button" data-k="close" aria-pressed="true">Official close 16:00</button><button type="button" data-k="open" aria-pressed="false">Opening auction 09:30</button><button type="button" data-k="vwap" aria-pressed="false">Day VWAP</button></div>
+          <div class="btns"><button type="button" id="tp-play">Pause</button><button type="button" id="tp-step">Next day ▸</button><button type="button" id="tp-reset">Reset</button></div>
+        </div>
+        <div class="fig" id="tp-fig" style="min-height:280px" aria-label="Intraday price with the fixing moment marked"><svg></svg></div>
+        <div class="scroll"><table class="ledger" id="tp-led"></table></div>
+        <p class="note">The jagged line is the market, which no contract references. Each day the contract records one number, and the black cell in the ledger is the definition this contract uses. Switch definition: <b style="font-weight:500">same price action, different fixings</b>. That's why the term sheet must specify the fixing type, and why "which source, which time" causes real disputes. (VWAP here assumes equal volume per 5-minute bar.)</p>
+      </div></div>
+
+    <h3 style="margin-top:44px">Every fixing has five parts. A booking system stores all of them.</h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px;margin-top:16px;align-items:start">
+      <div class="rec" aria-label="Example fixing record"><div>fixing_record #48213</div><div><span>underlying</span><span>BIP.TO (TSX, CAD)</span></div><div><span>fixing_date</span><span>2026-03-03</span></div><div><span>fixing_type</span><span>Official close</span></div><div><span>source</span><span>Exchange via vendor feed</span></div><div><span>value</span><span>47.82</span></div><div><span>status</span><span>FIXED · validated</span></div><div><span>captured_at</span><span>2026-03-03 16:21 ET</span></div><div><span>used_by</span><span>14 trades</span></div></div>
+      <table class="ts"><tr><th>Part</th><th>What the contract says</th><th>If it's wrong</th></tr>
+      <tr><td><b>What</b></td><td>Underlying + listing (BIP.TO, not BIP on NYSE)</td><td>Wrong currency / wrong price</td></tr>
+      <tr><td><b>When</b></td><td>Date from the schedule, on the exchange's calendar</td><td>Fixing on a holiday = missing</td></tr>
+      <tr><td><b>Which moment</b></td><td>Close, open auction, VWAP, 11:00 rate…</td><td>Plausible but wrong number</td></tr>
+      <tr><td><b>Source</b></td><td>Exchange, index sponsor, central bank, vendor page</td><td>Dispute with the client</td></tr>
+      <tr><td><b>Fallback</b></td><td>Disrupted day → postpone; then calc agent decides</td><td>Trade can't value</td></tr></table>
+    </div>
+    <p class="note" style="margin-top:12px">The record above is a sample to show the shape of the data; the values are made up.</p>
+
+    <h3 style="margin-top:44px">Real contracts, real fixings</h3>
+    <div class="scroll"><table class="tbl stack"><thead><tr><th>Contract</th><th>Fixing(s)</th><th>What the fixing drives</th></tr></thead><tbody>
+      <tr><td><b>Monthly S&amp;P 500 index options (SPX)</b></td><td>Not Thursday's close: a <b>Special Opening Quotation</b> built from each stock's opening price on expiry Friday morning. Weekly SPXW options settle on the close instead.</td><td>Cash settlement amount. Two options on the same index, same week, settle on different numbers.</td></tr>
+      <tr><td><b>Variance swap on S&amp;P 500</b></td><td>~252 daily official closing levels</td><td>Every one enters Σ ln(Sᵢ/Sᵢ₋₁)². One bad day can move P&amp;L by six figures.</td></tr>
+      <tr><td><b>Autocallable note on a stock</b></td><td>Initial fixing on strike date + quarterly observation closes + final close</td><td>Coupon yes/no, early redemption, capital loss. Barriers are % of the initial fixing.</td></tr>
+      <tr><td><b>Asian option</b></td><td>Monthly or daily closes in an averaging window</td><td>Payoff uses their average. Past fixings lock in part of the value.</td></tr>
+      <tr><td><b>Equity TRS / PB swap</b></td><td>Reset price at each reset date</td><td>Cash-settles MTM and re-strikes the notional.</td></tr>
+      <tr><td><b>Floating-rate leg (USD)</b></td><td>Daily SOFR, published by the New York Fed the next business morning</td><td>Interest compounded over the period. A "fixing" for rates is a published benchmark value.</td></tr>
+      <tr><td><b>FX-linked payment</b></td><td>WM/Reuters 4pm London fix</td><td>Converts a foreign-currency amount at one agreed rate.</td></tr>
+    </tbody></table></div>
+
+    <div class="win" style="margin-top:44px"><div class="win__bar"><span>FIXING.PATH — The Path Between Fixings Doesn't Count</span><span>Autocallable</span></div>
+      <div class="win__body">
+        <form class="ctl" id="f-fp">
+          <label class="w2">Shift every observation date<input id="fp-sh" type="range" min="-5" max="5" step="1" value="0"></label>
+          <p class="lbl w2" id="fp-shl">Shift: 0 days</p>
+          <label>Initial fixing error %<input id="fp-ie" type="number" value="0" step="1"></label>
+          <label>Path seed<input id="fp-sd" type="number" value="14" step="1"></label>
+          <label class="w2">Fat-finger a fixing<select id="fp-ff"><option value="-1">None</option><option value="0">Q1 fixing −10%</option><option value="1">Q2 fixing −10%</option><option value="2">Q3 fixing +10%</option></select></label>
+          <p class="note w2" style="font-size:13px">Term sheet (sample): 1 year, quarterly. Coupon 2.5% if fixing ≥ 85% of initial. Autocall at 100% on Q1–Q3. At maturity, if final fixing &lt; 70%, investor gets final/initial instead of par.</p>
+        </form>
+        <div class="out">
+          <div><span class="lbl">Investor receives (% of notional)</span><div class="big" id="fp-px">—</div></div>
+          <div class="fig" id="fp-fig" style="min-height:300px" aria-label="Daily price path with quarterly fixings"><svg></svg></div>
+          <div class="scroll"><table class="ledger" id="fp-tb"></table></div>
+          <p class="note" id="fp-n"></p>
+        </div>
+      </div></div>
+
+    <div class="win" style="margin-top:28px"><div class="win__bar"><span>FIXING.VALUE — Known Past + Unknown Future = Today's Price</span><span>Asian call</span></div>
+      <div class="win__body">
+        <form class="ctl" id="f-fv">
+          <label class="w2">Today = after fixing #<input id="fv-k" type="range" min="0" max="11" step="1" value="6"></label>
+          <p class="lbl w2" id="fv-kl"></p>
+          <label>Strike<input id="fv-K" type="number" value="100" step="1"></label>
+          <label>Vol σ %<input id="fv-v" type="number" value="25" step="1"></label>
+          <label class="w2">Break a past fixing<select id="fv-br"><option value="none">All past fixings clean</option><option value="up">Fixing #2 stored +5% (wrong)</option><option value="miss">Fixing #2 missing</option></select></label>
+          <p class="note w2" style="font-size:13px">Contract: call on the average of 12 monthly closes, strike 100, 1 year, r = 4%. Monte Carlo, 4,000 paths, same random numbers in every run.</p>
+        </form>
+        <div class="out">
+          <div><span class="lbl">Price today</span><div class="big" id="fv-px">—</div></div>
+          <div class="kv" id="fv-kv"></div>
+          <div class="fig" id="fv-fig" style="min-height:280px" aria-label="Past fixings fixed, future fixings uncertain"><svg></svg></div>
+          <p class="note" id="fv-n"></p>
+        </div>
+      </div></div>
+
+    <h3 style="margin-top:44px">Don't mix these up</h3>
+    <div class="scroll"><table class="tbl stack"><thead><tr><th>Word</th><th>Is it…</th><th>Example</th></tr></thead><tbody>
+      <tr><td><b>Price / quote</b></td><td>The live market. Not contractual.</td><td>BIP.TO trading at 47.80 at 11:02</td></tr>
+      <tr><td><b>Observation date</b></td><td>A <i>scheduled date</i> on which a fixing is taken and a condition checked</td><td>"Quarterly on the 3rd"</td></tr>
+      <tr><td><b>Fixing</b></td><td>The <i>number</i> recorded on that date from the agreed source</td><td>47.82, official close, 3 Mar</td></tr>
+      <tr><td><b>Initial fixing / strike</b></td><td>The first fixing, the 100% reference for everything else</td><td>Strike date close = 100%</td></tr>
+      <tr><td><b>Reset</b></td><td>An <i>event</i> that uses a fixing to re-strike a swap</td><td>TRS monthly reset</td></tr>
+      <tr><td><b>Coupon</b></td><td>A <i>payment</i> computed from fixings by the formula</td><td>2.5% paid because fixing ≥ 85%</td></tr>
+      <tr><td><b>Settlement</b></td><td>The actual movement of cash or shares</td><td>Coupon paid T+2 after the observation</td></tr>
+    </tbody></table></div>
+
+    <div class="spine" style="margin-top:36px">
+      <span class="lbl">Check yourself before moving on</span>
+      <div class="ask">In FIXING.PATH, the stock trades below the 85% coupon barrier between Q1 and Q2, yet the Q2 coupon is paid. Why is that correct, and what contract feature would make it incorrect?<details><summary>Tried it? Reveal answer</summary><p style="font-style:normal;margin-top:6px">Monitoring is discrete: only the fixing on the observation date counts. Intraday or between-date prices have no contractual meaning. With continuous (daily or "American") barrier monitoring, every daily close becomes a fixing for that barrier, and the dip would count.</p></details></div>
+      <div class="ask">Halfway through the Asian option, a stored past fixing is 5% too high. Does the price error shrink or grow as more future fixings arrive? What's the size of the effect?<details><summary>Tried it? Reveal answer</summary><p style="font-style:normal;margin-top:6px">It stays. That fixing is permanently 1/12 of the average, so it shifts the average by about 5%×S/12. The price impact is roughly that shift times the option's sensitivity to the average (≈ the probability of finishing in the money). It doesn't wash out with time. It's an error in the contract's own data until someone corrects it.</p></details></div>
+      <div class="ask">Why does a correctly designed pricer refuse to value when a past fixing is missing, instead of simulating that date?<details><summary>Tried it? Reveal answer</summary><p style="font-style:normal;margin-top:6px">The date is in the past, so the model's dynamics don't apply. The contract says the value is a specific published number, not a random variable. Simulating it would give a price for a contract nobody holds. Refusing to price and naming the missing date and underlying is correct; the bug is upstream in capture.</p></details></div>
+    </div>
+  </div>
+</section>
 
 <style>
 .frame{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--ink);margin-top:24px}
@@ -825,7 +944,71 @@ const runRA=()=>{const L=v('r-L'),U=Math.max(v('r-U'),L+1),c=v('r-c')/100,T=Math
  plot($('r-fig'),[{pts:path}],{hl:[{y:U,t:'upper '+U},{y:L,t:'lower '+L}],xl:'trading day →'})};
 $('f-ra').addEventListener('input',runRA);
 
-runVM();runFC();runCS();runRA();runBS();runTRS();runVS();runAC();runPL();
+/* ---------- FIXING.TAPE animation ---------- */
+{
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,TR=rng(3),NT=79,days=[];let S=100;
+const DN=['Mon 2 Mar','Tue 3 Mar','Wed 4 Mar','Thu 5 Mar','Fri 6 Mar','Mon 9 Mar','Tue 10 Mar','Wed 11 Mar'];
+for(let d=0;d<8;d++){S*=Math.exp(.006*gs(TR));const t=[S];for(let i=1;i<NT;i++){S*=Math.exp(.0017*gs(TR));t.push(S)}const vw=t.reduce((a,b)=>a+b,0)/NT;days.push({t,open:t[0],close:t[NT-1],vwap:vw})}
+let kind='close',day=0,tick=0,playing=!RM,last=0,acc=0,raf=0;const done=[];
+const snapAt=()=>kind==='open'?0:NT-1;
+const val=d=>kind==='open'?d.open:kind==='close'?d.close:d.vwap;
+const tim=i=>{const m=570+i*5;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const led=(nw)=>{const c=k=>kind===k?' class="use"':'';$('tp-led').innerHTML='<tr><th>Day</th><th>Open auction</th><th>Close</th><th>VWAP</th><th>Fixing used</th></tr>'+done.map((d,i)=>`<tr${nw&&i===done.length-1?' class="new"':''}><td>${DN[i]}</td><td${c('open')}>${f(days[i].open,2)}</td><td${c('close')}>${f(days[i].close,2)}</td><td${c('vwap')}>${f(days[i].vwap,2)}</td><td>${f(val(days[i]),2)}</td></tr>`).join('')||'<tr><td colspan="5">No fixings yet: the first day is trading.</td></tr>'};
+const draw=()=>{const d=days[day],pts=d.t.slice(0,tick+1).map((y,i)=>[i,y]);const sa=snapAt(),snapped=tick>=sa;
+ const mk=snapped?[[sa,kind==='vwap'?d.vwap:d.t[sa],'FIX '+f(val(d),2)]]:[];
+ plot($('tp-fig'),[{pts:[[0,Math.min(...d.t)-.3],[NT-1,Math.max(...d.t)+.3]],o:0},{pts}],{vl:[sa],hl:kind==='vwap'&&snapped?[{y:d.vwap,t:'VWAP'}]:[],mk:mk.concat([[tick,d.t[tick],tick<NT-1?DN[day]+' '+tim(tick):'']]),xl:'09:30 → 16:00',fy:y=>y.toFixed(1)})};
+const endDay=()=>{if(done.length===day){done.push(days[day]);led(true)}};
+const adv=()=>{tick++;if(tick>=snapAt()&&!(done.length>day)&&kind==='open'){endDay()}if(tick>=NT-1){tick=NT-1;endDay();return true}return false};
+const loop=ts=>{if(!playing)return;acc+=ts-(last||ts);last=ts;let pause=false;while(acc>55){acc-=55;if(adv()){pause=true;break}}draw();
+ if(pause){setTimeout(()=>{if(!playing)return;if(day<7){day++;tick=0}else{day=0;tick=0;done.length=0;led()}last=0;acc=0;raf=requestAnimationFrame(loop)},900)}else raf=requestAnimationFrame(loop)};
+const setPlay=p=>{playing=p;$('tp-play').textContent=p?'Pause':'Play';if(p){last=0;raf=requestAnimationFrame(loop)}else cancelAnimationFrame(raf)};
+$('tp-play').addEventListener('click',()=>setPlay(!playing));
+$('tp-step').addEventListener('click',()=>{setPlay(false);if(tick>=NT-1){if(day<7){day++;tick=0}else{day=0;tick=0;done.length=0}}tick=NT-1;endDay();draw()});
+$('tp-reset').addEventListener('click',()=>{day=0;tick=0;done.length=0;led();draw()});
+$('tp-type').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;kind=b.dataset.k;$('tp-type').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));led();draw()});
+led();if(RM){tick=NT-1;endDay();setPlay(false)}draw();if(playing)setPlay(true);
+}
+
+/* ---------- FIXING.PATH ---------- */
+const runFP=()=>{const sh=Math.round(v('fp-sh')),ie=v('fp-ie')/100,sd=v('fp-sd')|0,ff=+$('fp-ff').value;$('fp-shl').textContent='Shift: '+(sh>0?'+':'')+sh+' trading days';
+ const R=rng(sd);let S=100;const p=[100];for(let i=1;i<=260;i++){S*=Math.exp(-.0225*.5/252+.3/Math.sqrt(252)*gs(R));p.push(S)}
+ const init=100*(1+ie),ob=[63,126,189,252].map(d=>d+sh);let tot=0,rows='',endq=4,mk=[];
+ for(let i=0;i<4;i++){let x=p[ob[i]];if(ff===i)x*=i===2?1.1:.9;const pc=x/init*100,cp=pc>=85,ac=i<3&&pc>=100;let ev=[];
+  if(cp){tot+=2.5;ev.push('coupon 2.5%')}if(ac){tot+=100;ev.push('AUTOCALL: par repaid')}
+  if(i===3){if(pc<70){tot+=pc;ev.push('KI: pays '+f(pc,1)+'%')}else{tot+=100;ev.push('par repaid')}}
+  rows+=`<tr><td>Q${i+1} · day ${ob[i]}</td><td>${f(x,2)}</td><td${ff===i?' class="use"':''}>${f(pc,1)}%</td><td style="text-align:left">${ev.join(' + ')||'nothing'}</td></tr>`;
+  mk.push([ob[i],x,'Q'+(i+1)]);if(ac){endq=i+1;break}}
+ $('fp-tb').innerHTML='<tr><th>Observation</th><th>Fixing</th><th>% of initial</th><th style="text-align:left">Event</th></tr>'+rows;
+ $('fp-px').textContent=f(tot,1)+'%';
+ const lastd=ob[endq-1],seg=p.slice(0,lastd+1),mn=Math.min(...seg.slice(1));
+ plot($('fp-fig'),[{pts:p.slice(0,261).map((y,i)=>[i,y]),o:.18,w:1},{pts:seg.map((y,i)=>[i,y]),o:.55,w:1.2}],{hl:[{y:init,t:'100% autocall'},{y:init*.85,t:'85% coupon'},{y:init*.7,t:'70% KI'}],vl:ob,mk,xl:'trading day →',fy:y=>y.toFixed(0)});
+ $('fp-n').textContent=`The daily path fell as low as ${f(mn/init*100,1)}% of initial before the note ended, but only the ${endq} square markers matter. The note ${endq<4?'autocalled at Q'+endq+' and lasted '+(endq*3)+' months':'ran the full year'}. Move the slider a few days: the path is identical, yet the fixings, coupons, even the note's life can change. That's why schedule generation and holiday calendars are economics, not admin.${ie?' The initial fixing error shifts all three barriers, so every later decision is measured against the wrong 100%.':''}`};
+$('f-fp').addEventListener('input',runFP);
+
+/* ---------- FIXING.VALUE ---------- */
+const FVp=(()=>{const R=rng(44);let S=100;const a=[];for(let i=0;i<12;i++){S*=Math.exp((.04-.0625/2)/12+.25/Math.sqrt(12)*gs(R));a.push(S)}return a})();
+const runFV=()=>{const k=Math.round(v('fv-k')),K=v('fv-K'),s=v('fv-v')/100,br=$('fv-br').value,r=.04;
+ $('fv-kl').textContent=k===0?'Today = trade date: no fixings taken yet':`Today = just after fixing #${k}: ${k} known, ${12-k} still to come`;
+ const past=FVp.slice(0,k).map((x,i)=>i===1&&br==='up'?x*1.05:x);
+ if(br==='miss'&&k>=2){$('fv-px').textContent='CANNOT PRICE';kv('fv-kv',[['Known fixings',(k-1)+' of '+k+' expected'],['Missing','#2 (month 2)']]);
+  plot($('fv-fig'),[{pts:past.map((y,i)=>[i+1,y]).filter((_,i)=>i!==1),o:.6}],{mk:past.map((y,i)=>[i+1,y,i===1?'':'']).filter((_,i)=>i!==1).concat([[2,past[0],'#2 ?']]),xl:'fixing # →',fy:y=>y.toFixed(0)});
+  $('fv-n').textContent='Fixing #2 is in the past, so it isn\'t random any more. The contract defines it as a specific published close. The pricer has no legitimate number to use, so it stops. Correct behaviour: raise an exception naming the underlying and date, and route it to the market data / fixings team to capture or correct.';return}
+ const S0=k?FVp[k-1]:100,sumP=past.reduce((a,b)=>a+b,0),n=12-k,R=rng(99),dt=1/12,N0=4000,DF=Math.exp(-r*(12-k)/12);let pay=0,itm=0;const lo=new Array(n).fill(0),hi=new Array(n).fill(0),cols=[];
+ for(let j=0;j<n;j++)cols.push([]);
+ for(let p=0;p<N0;p++){let S=S0,sm=sumP;for(let j=0;j<n;j++){S*=Math.exp((r-s*s/2)*dt+s*Math.sqrt(dt)*gs(R));sm+=S;if(p<400)cols[j].push(S)}const A=sm/12,x=Math.max(A-K,0);pay+=x;if(x>0)itm++}
+ const price=DF*pay/N0;
+ let cleanP=price;if(br==='up'&&k>=2){const R2=rng(99),sc=FVp.slice(0,k).reduce((a,b)=>a+b,0);let pc=0;for(let p=0;p<N0;p++){let S=S0,sm=sc;for(let j=0;j<n;j++){S*=Math.exp((r-s*s/2)*dt+s*Math.sqrt(dt)*gs(R2));sm+=S}pc+=Math.max(sm/12-K,0)}cleanP=DF*pc/N0}
+ $('fv-px').textContent=f(price,3);
+ const rows=[['Fixings known',k+' / 12'],['Locked average so far',k?f(sumP/k,2):'—'],['Weight already locked',f(k/12*100,0)+'%'],['P(finish ITM)',f(itm/N0*100,0)+'%']];
+ if(br==='up'&&k>=2)rows.push(['Error from bad fixing',(price-cleanP>=0?'+':'')+f(price-cleanP,3)]);
+ kv('fv-kv',rows);
+ const band=[];for(let j=0;j<n;j++){const c=cols[j].sort((a,b)=>a-b);band.push([k+j+1,c[Math.floor(c.length*.05)],c[Math.floor(c.length*.95)]])}
+ const ser=[{pts:[[0,100]].concat(past.map((y,i)=>[i+1,y])),w:2}];if(n){ser.push({pts:[[k,S0]].concat(band.map(b=>[b[0],b[1]])),o:.35,w:1},{pts:[[k,S0]].concat(band.map(b=>[b[0],b[2]])),o:.35,w:1})}
+ plot($('fv-fig'),ser,{mk:past.map((y,i)=>[i+1,y]),hl:[{y:K,t:'strike'}],vl:[k],xl:'fixing # (solid = fixed, faint = 5–95% future range) →',fy:y=>y.toFixed(0)});
+ $('fv-n').textContent=k===0?'On the trade date nothing is fixed, and the whole average is uncertain. Slide "today" forward and watch the faint band shrink as fixings lock in.':`Of the average, ${k}/12 is now a fixed number and only ${n}/12 is uncertain. The model only prices the faint band.${br==='up'&&k>=2?` The wrong fixing moved the price by ${f(price-cleanP,3)}: about (5% × ${f(FVp[1],1)} / 12) × P(ITM). That error won't decay; it stays until someone corrects the stored fixing.`:' That\'s why options near the end of their averaging period barely move with the market.'}`};
+$('f-fv').addEventListener('input',runFV);
+
+runFP();runFV();runVM();runFC();runCS();runRA();runBS();runTRS();runVS();runAC();runPL();
 }
 </script>
 </body>
