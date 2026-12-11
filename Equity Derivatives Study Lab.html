@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Equity Derivatives Study Lab</title>
+<!-- v2: incident-driven course (var swap, equity-linked fixings, capped structures, callable range accrual) -->
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&family=JetBrains+Mono:wght@300;400&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a lab notebook for a new joiner — claim, mechanism, numbers, nuance.
+   IDEA: a research lab's notebook with retro OS "instrument" windows you can run.
+   PICTURE: live pricers (payoff curve, autocall paths, var-swap path) are the pictures.
+   COLOUR+TYPE: sage field, off-black ink, paper windows; Inter Tight grotesk, JetBrains Mono labels, VT323 window chrome.
+   LAYOUT: 720px spine column for prose, wider 1100px band for instruments and tables. */
+:root{color-scheme:light dark;--bg:light-dark(#ABBAB9,#1a201f);--ink:light-dark(#1E1E1E,#e3e8e7);--ink86:light-dark(rgba(30,30,30,.86),rgba(227,232,231,.86));--soft:light-dark(rgba(30,30,30,.55),rgba(227,232,231,.55));--paper:light-dark(#FEFEFE,#242b2a);--hair:light-dark(rgba(30,30,30,.22),rgba(227,232,231,.2));--wash:light-dark(rgba(153,153,153,.16),rgba(153,153,153,.12));--iw:light-dark(rgba(30,30,30,.08),rgba(227,232,231,.08));--pink:light-dark(#F386A1,#8a3f52);--sans:"Inter Tight","Helvetica Neue",Helvetica,Arial,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;--pix:"VT323",var(--mono)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.3 var(--sans);letter-spacing:.015em;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1100px;margin:0 auto}
+.spine{max-width:760px;margin:0 auto;padding-left:clamp(14px,4vw,40px);border-left:1px solid var(--hair);display:grid;gap:14px}
+h2{font-weight:400;font-size:clamp(34px,5.5vw,60px);line-height:.92;letter-spacing:.02em;text-wrap:balance}h3{font-weight:500;font-size:clamp(22px,3vw,28px);line-height:1.05}
+.lbl{font:300 12px/1.3 var(--mono);letter-spacing:.05em}.chip{display:inline-block;background:var(--ink);color:var(--bg);font:300 12px var(--mono);padding:3px 7px}
+code{font:13.5px var(--mono);background:var(--iw);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}html{scroll-padding-top:60px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--hair)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:7.5em!important;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;font:300 11px var(--mono);white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--hair);display:flex;gap:6px;padding:8px max(5vw,16px);overflow-x:auto;align-items:center}
+.nav .sq{flex:none;width:22px;height:22px;background:var(--ink);margin-right:8px}
+.nav a{flex:none;font:400 13px var(--mono);text-decoration:none;border:1px solid var(--ink);padding:5px 9px;background:var(--paper);min-height:32px;display:inline-flex;align-items:center}
+.nav a:last-child{background:var(--ink);color:var(--bg)}
+.hero{text-align:center;display:grid;justify-items:center;gap:24px;padding-top:clamp(40px,7vw,88px)}
+.hero h1{font-weight:500;font-size:clamp(48px,9vw,96px);line-height:.84;letter-spacing:-.02em;max-width:13ch;text-wrap:balance}
+.hero p.lede{max-width:60ch;font-size:18px;color:var(--ink86)}
+.meta{border:1px solid var(--ink);font:300 12px var(--mono);padding:4px 10px}
+.engines{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:clamp(36px,5vw,64px);text-align:left;width:100%;max-width:1100px}
+.engines>div{border-left:1px solid var(--hair);padding:4px 16px 8px;display:grid;gap:8px;align-content:start}
+.engines b{font-weight:500;font-size:22px;line-height:1}.engines p{font-size:15px;color:var(--ink86)}
+@media(max-width:820px){.engines{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:24px}}
+</style>
+<nav class="nav" aria-label="Sections"><span class="sq"></span><a href="#course">Course</a><a href="#gloss">Jargon</a><a href="#ilab">Incident lab</a><a href="#map">Product map</a><a href="#lab">More pricers</a><a href="#flow">Booking flow</a><a href="#weak">Engineering</a><a href="#plan">Study plan</a></nav>
+
+<header class="band hero">
+  <span class="chip">Equity Derivatives · Incident-Driven Course</span>
+  <h1>Four Incidents, One Curriculum.</h1>
+  <time class="meta">Updated · Dec 11, 2026</time>
+  <p class="lede">Four products had real production attention: a variance swap that failed on curve selection, an equity-linked trade that couldn't value because a fixing was missing, and two release changes to the reporting fields on capped structures and callable range accruals. This course teaches the contracts behind those incidents from first principles: what the contract says, how it pays, how it's priced, how a booking system stores it, and what that incident tells you.</p>
+  <p class="lede" style="font-size:16px">Below the course, every product still collapses into one of four pricing engines:</p>
+  <div class="engines">
+    <div><span class="lbl">Engine 1 · Delta-one</span><b>Linear Swaps</b><p>TRS, PB swaps, ETF swaps, loan-linked swaps. No vol. Forward = spot, divs, funding, borrow.</p></div>
+    <div><span class="lbl">Engine 2 · Vol surface</span><b>Options &amp; Vol</b><p>Vanilla, Asian, basket, dispersion, variance swaps. Black-Scholes on a skewed surface plus correlation.</p></div>
+    <div><span class="lbl">Engine 3 · Monte Carlo</span><b>Structured Notes</b><p>Autocallables, reverse convertibles, callables, cliquets, fund and QIS notes. Path-dependent and model-sensitive.</p></div>
+    <div><span class="lbl">Engine 4 · Rates hybrid</span><b>CMS &amp; Swaptions</b><p>CMS range accruals, swaption vol cubes. SABR plus convexity adjustment. Peripheral on an equity desk.</p></div>
+  </div>
+</header>
+
+<style>
+.frame{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--ink);margin-top:24px}
+.frame>div{border-left:1px solid var(--hair);padding:10px 12px 14px;display:grid;gap:6px;align-content:start}
+.frame b{font-weight:500;font-size:18px;line-height:1.05}.frame p{font-size:14.5px;color:var(--ink86)}
+@media(max-width:820px){.frame{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.frame{grid-template-columns:minmax(0,1fr)}}
+.lesson{border-top:1px solid var(--ink);margin-top:0}.lesson:last-of-type{border-bottom:1px solid var(--ink)}
+.lesson>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:baseline;padding:18px 4px;min-height:56px}
+.lesson>summary::-webkit-details-marker{display:none}
+.lesson .ln{font:26px/1 var(--pix)}.lesson .lt{font-weight:500;font-size:clamp(22px,3vw,30px);line-height:1.02}
+.lesson .lt small{display:block;font:300 12px var(--mono);margin-top:6px;color:var(--soft)}
+.lesson .pri{font:300 12px var(--mono);border:1px solid var(--ink);padding:3px 7px;white-space:nowrap}
+.lesson[open] .pri{background:var(--ink);color:var(--bg)}
+.lbody{max-width:780px;margin:0 auto 36px;padding-left:clamp(14px,4vw,40px);border-left:1px solid var(--hair);display:grid;gap:14px}
+.lbody h4{font-weight:500;font-size:20px;margin-top:14px}.lbody p,.lbody li{font-size:16.5px;line-height:1.45}.lbody ul,.lbody ol{padding-left:20px;display:grid;gap:5px}
+.lbody .lbl{margin-top:10px}
+.eq{font:15px/1.5 var(--mono);background:var(--iw);padding:10px 12px;overflow-x:auto;white-space:pre}
+.inc{background:var(--ink);color:var(--bg);padding:14px 16px;display:grid;gap:8px}.inc .lbl{margin:0;opacity:.8}.inc p,.inc li{font-size:15.5px}
+.ts{width:100%;border-collapse:collapse;font-size:14.5px}.ts th{background:var(--wash);font-weight:500;text-align:left}.ts th,.ts td{border-top:1px solid var(--hair);border-left:1px solid var(--hair);padding:7px 10px;vertical-align:top;line-height:1.35}
+.go{font:400 13px var(--mono)}
+</style>
+<section class="band" id="course" style="border-top:1px solid var(--hair)">
+  <div class="wrap">
+    <span class="lbl">Course · How to study any product</span>
+    <h2 style="margin-top:10px">Five Questions Per Product, Always in This Order</h2>
+    <p style="max-width:68ch;margin-top:14px;color:var(--ink86)">This is your own five-question frame. The order matters: you can't read a booking class until you know which contract terms it has to hold, and you can't debug a valuation exception until you know which inputs the pricer needs.</p>
+    <div class="frame">
+      <div><span class="lbl">1 · Contract</span><b>What is it?</b><p>Who pays whom, for what, and why a client wants it. Read the term sheet fields out loud.</p></div>
+      <div><span class="lbl">2 · Booking</span><b>How is it booked?</b><p>Each term-sheet field becomes a stored attribute or schedule. Missing field = broken trade.</p></div>
+      <div><span class="lbl">3 · Pricing</span><b>How is it priced?</b><p>Decompose it into things you already know (vanillas, digitals, discount factors).</p></div>
+      <div><span class="lbl">4 · Code</span><b>How is it implemented?</b><p>Which TraderEH class holds it, which MFL call prices it, what inputs it passes.</p></div>
+      <div><span class="lbl">5 · Failure</span><b>What goes wrong?</b><p>Map each incident to the input or field that was missing, stale or mis-mapped.</p></div>
+    </div>
+
+    <h2 style="margin-top:64px">The Lessons</h2>
+    <p style="max-width:68ch;margin:14px 0 22px;color:var(--ink86)">Lesson 0 covers the business data model that every incident sits in. Lessons 1–4 follow the priority in your incident table. Each lesson ends with the incident decoded and questions to answer before you reveal anything. Where a lesson guesses what an internal field name means, it says so. Confirm those guesses in the code.</p>
+
+    <details class="lesson" open><summary><span class="ln">00</span><span class="lt">Trades, Positions, Transits &amp; Lifecycle<small>The data model under every incident</small></span><span class="pri">High</span></summary>
+    <div class="lbody">
+      <h4>The core idea</h4>
+      <p>A <b>trade</b> is a legal contract with a counterparty. A <b>position</b> is the bank's holding of it in a specific book. In a Canadian bank, a <b>transit</b> is a numeric code for an organizational unit (originally a branch). In capital markets it most likely identifies the book or cost centre that owns the position. Confirm this, but the logic below holds either way.</p>
+      <h4>Why a transit move creates two records</h4>
+      <p>Moving a position from transit A to transit B doesn't change the contract with the client. It changes who owns the risk and P&amp;L internally. Systems usually implement this as <b>terminate the old position + create a new one</b> rather than an in-place amendment, so each book's history stays auditable.</p>
+      <ul>
+        <li>The old position is now <b>terminated</b>. It should leave the valuation scope.</li>
+        <li>The new position starts in B with the same economics. Its P&amp;L on the transfer day should net to zero across A and B.</li>
+        <li>Both records need a <b>lineage link</b> (old ID → new ID) so CCR, accounting and P&amp;L can follow the trade.</li>
+      </ul>
+      <div class="inc"><span class="lbl">Incident decoded · zero valuations on a terminated position</span><p>After a transit move, the terminated position kept producing valuations of 0. That points to a <b>scope bug</b>: the job that selects "positions to value" filters on existence rather than on lifecycle status. A zero PV isn't harmless. Downstream it looks like a real position that lost all its value, so P&amp;L sees a jump and CCR or accounting may report a live trade that doesn't exist.</p></div>
+      <h4>Lifecycle vocabulary you'll hear daily</h4>
+      <table class="ts"><tr><th>Term</th><th>Meaning</th><th>What the system does</th></tr>
+      <tr><td><b>Booking</b></td><td>Trade first captured</td><td>Creates version 1, generates schedules</td></tr>
+      <tr><td><b>Amendment</b></td><td>Change to terms (a correction, or an agreed change)</td><td>New version; economics re-priced; downstream re-sent</td></tr>
+      <tr><td><b>Cancel / rebook</b></td><td>Fix a booking error by replacing the trade</td><td>Old trade cancelled as if it never existed</td></tr>
+      <tr><td><b>Termination / unwind</b></td><td>Contract ended early (full or partial)</td><td>Settlement cashflow; position closes or shrinks</td></tr>
+      <tr><td><b>Novation</b></td><td>Counterparty replaced by a new one</td><td>Terminate + new trade with the new counterparty</td></tr>
+      <tr><td><b>Maturity / exercise / call</b></td><td>Natural end, or an event that ends it</td><td>Final cashflow; status changes to closed</td></tr>
+      </table>
+      <div class="ask">Cancel vs terminate: why must CCR and accounting treat them differently, even though both make the trade "go away"?<details><summary>Tried it? Reveal answer</summary><p style="font-style:normal;margin-top:6px">A cancel says the trade never existed: history is rewritten, no cashflow, no realized P&amp;L. A termination says the trade existed and has now ended: there's a settlement payment, realized P&amp;L, and exposure that existed up to that date. If the two are confused, books get restated or real P&amp;L disappears.</p></details></div>
+    </div></details>
+
+    <details class="lesson"><summary><span class="ln">01</span><span class="lt">Variance Swaps<small>Incident: valuation exception involving interest-rate curve selection</small></span><span class="pri">High</span></summary>
+    <div class="lbody">
+      <h4>Plain English</h4>
+      <p>A variance swap is a bet on <b>how much a stock or index actually moves</b> over a period, compared with a level agreed today. The long side is paid if realized volatility ends above the strike; the short side if below. Nobody exchanges shares and there's no delta to manage for the holder. It's the cleanest way to trade volatility itself.</p>
+      <p>Why clients use it: hedge funds express vol views or hedge short-vol books. The desk is usually short variance to clients who want protection, and hedges with an options strip.</p>
+      <h4>The contract: term-sheet fields → booking attributes</h4>
+      <table class="ts"><tr><th>Field</th><th>Example</th><th>Why it matters</th></tr>
+      <tr><td><b>Underlying</b></td><td>S&amp;P 500, a single stock</td><td>Source of daily closing fixings</td></tr>
+      <tr><td><b>Observation start / end</b></td><td>Today → 1 year</td><td>Which closes count; holiday calendar defines N</td></tr>
+      <tr><td><b>Variance strike K</b></td><td>20 (vol points)</td><td>Quoted in vol, paid in variance (K²)</td></tr>
+      <tr><td><b>Vega notional</b></td><td>$100,000</td><td>P&amp;L per 1 vol point near the strike</td></tr>
+      <tr><td><b>Variance notional</b></td><td>= Vega / (2K) = $2,500</td><td>What actually multiplies the payoff</td></tr>
+      <tr><td><b>Cap</b></td><td>2.5 × K (single stocks)</td><td>Limits realized vol in a crash; a capped structure</td></tr>
+      <tr><td><b>Annualization</b></td><td>252</td><td>Converts daily returns into annual variance</td></tr>
+      <tr><td><b>Settlement currency, CSA</b></td><td>USD, cash-collateralized</td><td><b>Decides which discount curve applies</b>, central to the incident</td></tr>
+      </table>
+      <h4>Payoff</h4>
+      <div class="eq">σ²_realized = (252 / N) · Σ ln(Sᵢ / Sᵢ₋₁)²      (×100² to get vol points²)
+Payoff (long) = N_var · (σ²_realized − K²)
+N_var = N_vega / (2K)      because d(σ²)/dσ = 2σ ≈ 2K near the strike</div>
+      <p>It pays in variance, not volatility, so the payoff is <b>convex in vol</b>. A jump from 20 to 40 vol pays four times the variance, not two times. That's why single-stock var swaps carry a cap.</p>
+      <h4>How it's priced at inception: replication</h4>
+      <p>You don't need a stochastic-vol model. A portfolio of out-of-the-money options weighted by <b>1/K²</b> has constant dollar gamma, so if you delta-hedge it daily, its P&amp;L accumulates realized variance. That makes the fair strike:</p>
+      <div class="eq">K²_var = (2/T) · e^{rT} · ∫ Q(K)/K² dK      Q = OTM put (K&lt;F) or call (K&gt;F)</div>
+      <p>Equity skew makes OTM puts expensive, and the 1/K² weight emphasizes low strikes, so <b>the var strike is above ATM vol</b>. Notice the forward F = S·e^{(r−q)T} decides which options are puts and which are calls. A rate curve is already in the pricing at inception.</p>
+      <h4>How it's valued mid-life (the part the system runs every night)</h4>
+      <p>Variance is additive in time. Halfway through, the final realized variance is the part already realized plus the part still to come:</p>
+      <div class="eq">E[σ²_final] = (t/T)·σ²_realized,so far + ((T−t)/T)·K²_implied,remaining
+MTM = N_var · DF(today, settlement) · (E[σ²_final] − K²)</div>
+      <p>The interest-rate curve enters in two places: <b>DF</b>, the discount factor to the payment date, and the <b>forward</b> used to build the implied variance for the remaining period. Under CSA discounting, DF comes from the OIS curve <i>of the collateral currency</i> (SOFR for USD, CORRA for CAD). A booking system has to resolve "trade currency + CSA + product" → a named curve before MFL can price anything.</p>
+      <div class="inc"><span class="lbl">Incident decoded · curve selection exception</span><p>Run the numbers in the <a href="#ilab" style="color:inherit">VARSWAP.MTM</a> window: switching the discount curve moves the PV by a fraction of a percent. Numerically, curve choice is a <b>small</b> effect on a var swap. The incident was an <b>exception</b>, a hard failure, which makes it an operational problem rather than a pricing one. Likely causes to check in code:</p><ul><li>No curve mapping for this currency/CSA/product combination, e.g. a CAD underlying or a new collateral agreement</li><li>A legacy curve name that no longer resolves after benchmark transitions (CDOR stopped being published in June 2024; IBOR curves were replaced by SOFR/CORRA)</li><li>Curve missing for the valuation date, or TraderEH passes a curve handle MFL doesn't accept for that product type</li></ul></div>
+      <div class="ask">You're short a var swap at K=20. Halfway through, realized is 24 and the market implies 22 for the rest. Is your MTM positive or negative, and roughly how many vol points is the expected final vol?<details><summary>Tried it? Reveal answer</summary><p style="font-style:normal;margin-top:6px">E[σ²] = 0.5·24² + 0.5·22² = 288 + 242 = 530, so expected final vol is √530 ≈ 23.0. That's above 20, so the long wins and you, the short, are negative: N_var·(530 − 400)·DF. Notice you average variances, not vols.</p></details></div>
+      <div class="ask">Why must a var swap valuation fail loudly when a past daily fixing is missing, instead of interpolating?<details><summary>Tried it? Reveal answer</summary><p style="font-style:normal;margin-top:6px">Each past fixing is a contractual input to realized variance, not an estimate. Interpolating hides a gap that the calculation agent eventually has to resolve, so the error shows up later as unexplained P&amp;L or a settlement dispute. The right behavior is a fast failure that names the missing date and underlying (VARSWAP.FIX in the lab shows how big one bad fixing can be).</p></details></div>
+    </div></details>
+
+    <details class="lesson"><summary><span class="ln">02</span><span class="lt">Equity-Linked Products &amp; Fixings<small>Incident: missing BIP.TO fixing prevented valuation</small></span><span class="pri">High</span></summary>
+    <div class="lbody">
+      <h4>Plain English</h4>
+      <p>An <b>equity-linked</b> product is any note, swap or option whose payment depends on an equity price. The price that counts contractually is a <b>fixing</b>: an official value of the underlying, from a specified source, on a specified date. Everything path-dependent is a series of fixings. Once taken, a fixing is permanent and part of the trade.</p>
+      <h4>The fixings in a typical trade</h4>
+      <table class="ts"><tr><th>Fixing</th><th>When</th><th>Used for</th></tr>
+      <tr><td><b>Initial fixing / strike</b></td><td>Strike date</td><td>Every barrier, strike and return is a % of it</td></tr>
+      <tr><td><b>Observation fixings</b></td><td>Schedule (daily, monthly, quarterly)</td><td>Coupons, autocalls, averaging, range accrual, realized variance</td></tr>
+      <tr><td><b>Final fixing</b></td><td>Valuation date before maturity</td><td>Redemption amount</td></tr>
+      </table>
+      <h4>Rules from the ISDA Equity Derivatives Definitions</h4>
+      <ul>
+        <li><b>Scheduled Trading Day</b>: a day the exchange is <i>scheduled</i> to open. Schedules are generated on the underlying's own exchange calendar.</li>
+        <li><b>Disrupted Day</b>: the exchange was scheduled to open but didn't, or closed early, or trading was materially suspended. The fixing is <b>postponed</b> to the next undisrupted day, up to a contractual limit (commonly 8 days), after which the <b>calculation agent</b> determines the price.</li>
+        <li><b>Fixing source</b>: for <code>BIP.TO</code>, the <code>.TO</code> suffix is the Toronto Stock Exchange line, in CAD. Brookfield Infrastructure is also listed in New York. A trade referencing the TSX line must fix on TSX prices and TSX days.</li>
+      </ul>
+      <h4>Why a missing fixing blocks valuation</h4>
+      <p>The pricer splits the payoff into the <b>known past</b> (fixings already taken) and the <b>uncertain future</b> (simulated or computed). If a past observation date has no stored fixing, the pricer can't treat it as future, because it's already happened, and it can't use it as known. So a correctly built engine refuses to price. That's the right behavior. What's wrong is the gap upstream.</p>
+      <div class="inc"><span class="lbl">Incident decoded · missing BIP.TO fixing</span><p>Common root causes for a Toronto-listed name, roughly from most to least likely:</p><ul><li><b>Calendar mismatch</b>: the schedule was generated on a US calendar, so an observation lands on a Canadian holiday (Civic Holiday, Victoria Day, Canadian Thanksgiving) when TSX is closed. Try it in <a href="#ilab" style="color:inherit">FIXING.CAL</a>.</li><li><b>Source mismatch</b>: the fixing job captures the NYSE line (USD) and the trade expects the TSX line (CAD), or the reverse.</li><li><b>Subscription gap</b>: the underlying isn't on the end-of-day capture list (common for less-traded or newly booked names).</li><li><b>Identifier change</b> after a corporate action or reorganisation: the old RIC stops updating.</li></ul></div>
+      <div class="ask">A note observes monthly on the 3rd. In August 2026 the 3rd is a TSX holiday but NYSE is open. If the schedule used a NYSE calendar, what happens on that date, and what should have happened?<details><summary>Tried it? Reveal answer</summary><p style="font-style:normal;margin-top:6px">The system expects a TSX fixing on a day TSX didn't trade, so no official close exists and valuation fails. Under the contract, Aug 3 is not a Scheduled Trading Day for the TSX underlying. The schedule should have been generated on the TSX calendar and rolled per the business-day convention (e.g. to Aug 4).</p></details></div>
+    </div></details>
+
+    <details class="lesson"><summary><span class="ln">03</span><span class="lt">Capped Structures<small>Release: CapHeight attribute missing from CCR test reports</small></span><span class="pri">Medium</span></summary>
+    <div class="lbody">
+      <h4>Plain English</h4>
+      <p>A <b>cap</b> limits the most a payoff can pay. The investor gives up upside beyond a level in return for a cheaper or better-protected product. You already know the simplest one: a <b>call spread</b> = long a call at K₁ + short a call at K₂. It pays like a call until K₂, then stops.</p>
+      <h4>Where caps appear</h4>
+      <ul>
+        <li><b>Capped call / call spread</b>: max payoff = K₂ − K₁ per unit.</li>
+        <li><b>Capped participation note</b>: 100% capital back plus participation in upside, up to a cap (e.g. max +25%).</li>
+        <li><b>Capped coupons</b>: coupon floating with an index, never above a ceiling.</li>
+        <li><b>Capped variance swap</b>: realized vol capped at e.g. 2.5×K (link to Lesson 1).</li>
+      </ul>
+      <h4>Cap height</h4>
+      <p>Most likely meaning: <b>the distance from strike to cap, i.e. the maximum payoff</b> (K₂ − K₁), expressed in price or % of the initial fixing. It could also be stored as the absolute cap level. Check the field definition in code, because the difference matters downstream.</p>
+      <h4>Pricing</h4>
+      <div class="eq">Capped call = C(K₁, σ(K₁)) − C(K₂, σ(K₂))
+Max payoff = K₂ − K₁ = cap height      Max loss for the buyer = premium</div>
+      <p>The price uses two points on the vol surface, so <b>skew matters</b>. Greeks are bounded: delta is largest between the strikes and falls to zero above the cap. Vega is long near K₁ and short near K₂, so a calendar or skew move can flip the sign of the position's vega.</p>
+      <h4>Why CCR reporting needs the cap</h4>
+      <p><b>CCR</b> (counterparty credit risk) measures what the bank loses if the counterparty defaults, which is roughly the positive MTM it would have to replace. For a capped product, that exposure is <b>bounded</b> by the cap. Regulatory and simplified exposure methods also take strikes as direct inputs. Under SA-CCR, an option's supervisory delta is computed from its strike, and a call spread is two options with two strikes. Without the cap field, a capped call looks like an uncapped call: exposure is overstated and capital is wasted, or the trade fails validation.</p>
+      <div class="inc"><span class="lbl">Incident decoded · CapHeight missing from CCR test reports</span><p>This wasn't a production outage. A release added or changed a reporting attribute, and the test reports didn't show it. That's a classic <b>contract test</b> gap between a source system and a downstream consumer. The questions to ask: Is the field populated in TraderEH for every capped product type? Is it mapped in the CCR feed's schema? Is there a test that fails if a capped trade arrives without it?</p></div>
+      <div class="ask">You sold a client a 100/120 call spread on 1,000 shares. What's your maximum possible loss on the trade at expiry, and why does that make the CCR exposure to the <i>client</i> small?<details><summary>Tried it? Reveal answer</summary><p style="font-style:normal;margin-top:6px">Your maximum payout is (120 − 100) × 1,000 = $20,000, offset by the premium received. CCR exposure is what <i>the counterparty</i> owes <i>you</i>. Once the client has paid the premium upfront, they have nothing left to pay, so your exposure to them is close to zero. Their exposure to you is capped at $20,000. Direction plus the cap decides who is at risk, which is why both fields have to reach CCR correctly.</p></details></div>
+    </div></details>
+
+    <details class="lesson"><summary><span class="ln">04</span><span class="lt">Callable Range Accruals<small>Release: underlying Strike and CapHeight reporting fields</small></span><span class="pri">Medium</span></summary>
+    <div class="lbody">
+      <h4>Plain English</h4>
+      <p>A <b>range accrual</b> pays a coupon that <b>accrues only on days the underlying is inside a range</b>. If the stock (or rate) stays within, say, 90%–110% of its initial level for 180 of 252 days, the investor earns 180/252 of the full coupon. <b>Callable</b> means the issuer can redeem early on coupon dates, and it will when the note has become expensive for it.</p>
+      <div class="eq">Period coupon = C × (days in range / total days in period)</div>
+      <h4>The contract: fields to know</h4>
+      <table class="ts"><tr><th>Field</th><th>Meaning</th></tr>
+      <tr><td><b>Lower / upper bound</b></td><td>The range, usually as % of the initial fixing (or absolute levels for rates)</td></tr>
+      <tr><td><b>Coupon rate</b></td><td>Full coupon if in range every day</td></tr>
+      <tr><td><b>Observation calendar</b></td><td>Which days count, holidays included (Lesson 2 applies directly)</td></tr>
+      <tr><td><b>Lockout / rate cut-off</b></td><td>Last few days use a frozen fixing so the coupon can be calculated before payment</td></tr>
+      <tr><td><b>Call schedule, notice period</b></td><td>When the issuer may call, and how much warning it must give</td></tr>
+      </table>
+      <p>Your note says the release added an underlying <b>Strike</b> and <b>CapHeight</b> for these. A plausible reading: Strike ↔ the lower bound and CapHeight ↔ the upper bound or range width, so CCR and reporting can describe the range in the same vocabulary as capped options. Treat this as a hypothesis to confirm in the release ticket.</p>
+      <h4>Pricing: decompose into digitals</h4>
+      <p>Each day's accrual is a <b>digital range</b>: pays 1 if L &lt; S_t &lt; U. That equals a digital call at L minus a digital call at U.</p>
+      <div class="eq">P(L &lt; S_t &lt; U) = N(d₂(L)) − N(d₂(U))       (flat vol)
+Value (non-callable) = Σ_days (C/252) · DF(t) · P(L &lt; S_t &lt; U)
+With skew: Digital(K) ≈ N(d₂) − Vega · ∂σ/∂K     (a digital is −∂Call/∂K)</div>
+      <p>So the product is <b>hundreds of digitals</b>, and digitals are very sensitive to skew. Then the call feature: the issuer is long a <b>Bermudan option</b> to cancel. It calls when the remaining coupons are worth more than par. That needs backward induction (PDE) or Longstaff–Schwartz Monte Carlo, the same machinery as the callable notes card in the product map.</p>
+      <h4>Intuition: how vol moves the price</h4>
+      <p>Higher vol → the underlying wanders out of the range more often → fewer accrual days → the investor's coupon is worth less. A range accrual investor is <b>short vol</b>, like an autocall investor. The issuer's call right takes away the good scenarios (quiet markets, high accrual), so callability lowers the value again. That's why these notes pay high headline coupons.</p>
+      <div class="inc"><span class="lbl">What to look for in the system</span><ul><li>The stored daily accrual count per period. It's state, like the running variance sum in Lesson 1, and has to survive restarts and corrections.</li><li>Missing daily fixings break the accrual count, so this is Lesson 2 again with hundreds of fixings per year.</li><li>The call event, when exercised, has to move the trade to a terminated status (Lesson 0) and stop it producing valuations.</li></ul></div>
+      <div class="ask">Range 90–110, flat vol. Which day has the higher probability of being in range: day 5 or day 250? What does that imply for how the expected coupon builds up over the year?<details><summary>Tried it? Reveal answer</summary><p style="font-style:normal;margin-top:6px">Day 5. The distribution of S_t widens like σ√t, so early days are almost certainly in range and late days much less so. Expected accrual per day falls over time, and early periods are worth more. Check it in <a href="#ilab" style="color:inherit">RANGE.ACCRUAL</a>.</p></details></div>
+    </div></details>
+
+    <h3 style="margin-top:44px">On the Radar · Changing in the December release</h3>
+    <div class="frame" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+      <div><span class="lbl">RevCon</span><b>Reverse Convertible</b><p>Bond + short put. High coupon; below strike, the investor receives shares or their cash value. See the PAYOFF.LAB window and the product-map card.</p></div>
+      <div><span class="lbl">Vanilla</span><b>Vanilla Equity</b><p>Calls, puts, forwards. The building blocks every structure above is decomposed into.</p></div>
+      <div><span class="lbl">Index</span><b>Rolling Futures Index</b><p>An index that holds futures and rolls them to the next contract on a schedule. Returns include roll yield (contango loses, backwardation gains). The index level is itself a calculated fixing, like a QIS index.</p></div>
+      <div><span class="lbl">Generic</span><b>MC Script Products</b><p>The payoff is written in a small scripting language and priced by a generic Monte Carlo engine. The booking system stores the script plus parameters, so a typo in the script becomes a pricing bug.</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.gsearch{font:400 16px var(--mono);width:100%;max-width:420px;padding:10px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);min-height:44px;margin:18px 0 8px;border-radius:0}
+.gl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
+.gl div{border-top:1px solid var(--hair);padding:9px 2px;display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:10px}
+.gl b{font-weight:500;font-size:15px}.gl span{font-size:14.5px;line-height:1.35;color:var(--ink86)}
+@media(max-width:760px){.gl{grid-template-columns:minmax(0,1fr)}.gl div{grid-template-columns:minmax(0,1fr);gap:2px}}
+</style>
+<section class="band" id="gloss" style="border-top:1px solid var(--hair)">
+  <div class="wrap">
+    <span class="lbl">Jargon · searchable</span>
+    <h2 style="margin-top:10px">The Words People Will Use in Emails</h2>
+    <input class="gsearch" id="gq" type="search" placeholder="Filter terms, e.g. fixing, CSA, digital" aria-label="Filter glossary">
+    <div class="gl" id="gl"></div>
+  </div>
+</section>
+
+<section class="band" id="ilab" style="border-top:1px solid var(--hair)">
+  <div class="wrap">
+    <span class="lbl">Incident lab · one instrument per lesson</span>
+    <h2 style="margin-top:10px">Reproduce Each Incident by Hand</h2>
+
+    <div class="win"><div class="win__bar"><span>VARSWAP.MTM — Mid-Life Valuation &amp; the Curve</span><span>Lesson 01</span></div>
+      <div class="win__body">
+        <form class="ctl" id="f-vm">
+          <label>Your side<select id="m-dir"><option value="1">Long variance</option><option value="-1">Short variance</option></select></label>
+          <label>Strike K (vol)<input id="m-K" type="number" value="20" step="0.5"></label>
+          <label>Vega notional $<input id="m-N" type="number" value="100000" step="10000"></label>
+          <label>Total days N<input id="m-T" type="number" value="252" step="1"></label>
+          <label>Days elapsed t<input id="m-t" type="number" value="126" step="1"></label>
+          <label>Realized so far (vol)<input id="m-r" type="number" value="24" step="0.5"></label>
+          <label>Implied remaining (vol)<input id="m-i" type="number" value="22" step="0.5"></label>
+          <label>Cap (× K, 0 = none)<input id="m-c" type="number" value="0" step="0.5" min="0"></label>
+          <label class="w2">Discount curve resolved<select id="m-cv"><option value="sofr">USD OIS (SOFR), 4.00%</option><option value="corra">CAD OIS (CORRA), 2.50%</option><option value="fund">Unsecured funding, 4.60%</option><option value="none">No mapping found</option></select></label>
+        </form>
+        <div class="out">
+          <div><span class="lbl">MTM to your side</span><div class="big" id="m-px">—</div></div>
+          <div class="kv" id="m-kv"></div>
+          <pre class="eq" id="m-log" style="display:none"></pre>
+          <p class="note" id="m-n"></p>
+        </div>
+      </div></div>
+
+    <div class="win"><div class="win__bar"><span>FIXING.CAL — Schedules, Calendars &amp; Missing Fixings</span><span>Lesson 02</span></div>
+      <div class="win__body">
+        <form class="ctl" id="f-fc">
+          <label>Underlying<input value="TSX-listed stock (.TO)" readonly></label>
+          <label>Observe on day<input id="c-d" type="number" value="3" min="1" max="28" step="1"></label>
+          <label class="w2">Calendar used to build schedule<select id="c-cal"><option value="ny">NYSE (the bug)</option><option value="tsx">TSX (correct)</option><option value="joint">NYSE + TSX joint</option></select></label>
+          <label class="w2">Business-day roll<select id="c-rl"><option value="f">Following</option><option value="mf">Modified following</option><option value="n">No adjustment</option></select></label>
+          <p class="note w2" style="font-size:13px">2026 holiday sets are illustrative, built from the standard rules (e.g. Boxing Day observed Dec 28). Verify against exchange notices before relying on them.</p>
+        </form>
+        <div class="out">
+          <div><span class="lbl">Observations with no TSX close</span><div class="big" id="c-px">—</div></div>
+          <div class="scroll"><table class="ts" id="c-tb"></table></div>
+          <p class="note">Try day 3 (Jul 3 is a NYSE-only holiday, Aug 3 a TSX-only holiday), 12 (Canadian Thanksgiving), 18 (Victoria Day) or 16 (Family Day / Presidents' Day, both closed). With the TSX calendar and an adjusting roll, the failures disappear. The fix belongs in schedule generation, not in the fixing feed.</p>
+        </div>
+      </div></div>
+
+    <div class="win"><div class="win__bar"><span>CAP.SPREAD — Capped Call, Skew &amp; CCR</span><span>Lesson 03</span></div>
+      <div class="win__body">
+        <form class="ctl" id="f-cs">
+          <label>Spot<input id="s-S" type="number" value="100" step="1"></label>
+          <label>Strike K₁<input id="s-K" type="number" value="100" step="1"></label>
+          <label>Cap height (K₂−K₁)<input id="s-h" type="number" value="20" step="1" min="1"></label>
+          <label>Expiry (yrs)<input id="s-T" type="number" value="1" step="0.25" min="0.05"></label>
+          <label>Vol at K₁ %<input id="s-v" type="number" value="25" step="1"></label>
+          <label>Skew: vol drop at K₂<input id="s-sk" type="number" value="3" step="0.5"></label>
+          <label>Rate %<input id="s-r" type="number" value="4" step="0.25"></label>
+          <label>Units sold to client<input id="s-q" type="number" value="1000" step="100"></label>
+          <label class="w2">Break it: CCR report<select id="s-x"><option value="0">CapHeight populated</option><option value="1">CapHeight missing</option></select></label>
+        </form>
+        <div class="out">
+          <div><span class="lbl">Capped call price per unit</span><div class="big" id="s-px">—</div></div>
+          <div class="kv" id="s-kv"></div>
+          <div class="fig" id="s-fig" aria-label="Payoff of capped versus uncapped call"><svg></svg></div>
+          <p class="note" id="s-n"></p>
+        </div>
+      </div></div>
+
+    <div class="win"><div class="win__bar"><span>RANGE.ACCRUAL — Digitals, Day by Day</span><span>Lesson 04</span></div>
+      <div class="win__body">
+        <form class="ctl" id="f-ra">
+          <label>Lower bound %<input id="r-L" type="number" value="90" step="1"></label>
+          <label>Upper bound %<input id="r-U" type="number" value="110" step="1"></label>
+          <label>Coupon % p.a.<input id="r-c" type="number" value="8" step="0.5"></label>
+          <label>Maturity (yrs)<input id="r-T" type="number" value="1" step="0.5" min="0.5" max="5"></label>
+          <label>Vol σ %<input id="r-v" type="number" value="20" step="1"></label>
+          <label>Rate %<input id="r-r" type="number" value="4" step="0.25"></label>
+          <label>Div yield %<input id="r-q" type="number" value="1" step="0.25"></label>
+          <label>Sample path seed<input id="r-s" type="number" value="5" step="1"></label>
+        </form>
+        <div class="out">
+          <div><span class="lbl">Coupon leg value, % of notional (non-callable)</span><div class="big" id="r-px">—</div></div>
+          <div class="kv" id="r-kv"></div>
+          <div><span class="lbl">P(in range) on selected days</span><div class="rows" id="r-rows" style="margin-top:8px"></div></div>
+          <div class="fig" id="r-fig" aria-label="Sample path with range band"><svg></svg></div>
+          <p class="note">Value = Σ (C/252)·DF(t)·[N(d₂(L)) − N(d₂(U))] under flat vol. Real desks add skew (digitals need the slope of the smile) and the issuer's call, both of which lower the investor's value below this number. The sample path counts accrual days the way the booking system's stored state would.</p>
+        </div>
+      </div></div>
+  </div>
+</section>
+
+<style>
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0}
+.filters button{font:400 13px var(--mono);border:1px solid var(--ink);background:var(--paper);color:var(--ink);padding:8px 10px;min-height:40px;cursor:pointer}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.prod{border-top:1px solid var(--hair)}.prod:last-child{border-bottom:1px solid var(--hair)}
+.prod summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 4px;min-height:48px}
+.prod summary::-webkit-details-marker{display:none}
+.prod summary .nm{font-weight:500;font-size:19px}.prod summary .eg{font:300 12px var(--mono);color:var(--soft)}
+.prod summary .box{width:18px;height:18px;border:1px solid var(--ink);display:grid;place-items:center;font:12px var(--mono)}
+.prod[open] summary .box{background:var(--ink);color:var(--bg)}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:0 4px 18px}
+.pgrid>div{border-left:1px solid var(--hair);padding:6px 14px 10px;display:grid;gap:5px;align-content:start}
+.pgrid p,.pgrid li{font-size:15px;line-height:1.35}.pgrid ul{padding-left:18px;display:grid;gap:3px}
+.pgrid .full{grid-column:1/-1}
+.ask{border-left:1px solid var(--ink);padding:6px 12px;font-style:italic;font-size:15px}
+.ask details summary{font:300 12px var(--mono);font-style:normal;cursor:pointer;margin-top:6px;min-height:32px;display:flex;align-items:center}
+@media(max-width:700px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="map">
+  <div class="wrap">
+    <span class="lbl">Reference · Wider product map</span>
+    <h2 style="margin-top:10px">What Each Product Is, How It's Priced, What the Booking System Must Hold</h2>
+    <p style="max-width:68ch;margin-top:14px;color:var(--ink86)">Each card follows the same five-part template: economics, payoff and pricing model, inputs, how a booking system represents the trade, and what breaks in production. Product definitions are industry-standard. Where a name in the list is desk-specific (stable growth, loan-linked, quant fund notes), the card marks the likely meaning to confirm against a term sheet.</p>
+    <div class="filters" id="filters" role="group" aria-label="Filter by engine"></div>
+    <div id="prods"></div>
+  </div>
+</section>
+
+<style>
+.win{background:var(--paper);border:1px solid var(--ink);margin-top:28px}
+.win__bar{background:var(--ink);color:var(--bg);font:19px/1 var(--pix);padding:5px 8px;display:flex;justify-content:space-between;gap:10px}
+.win__body{padding:clamp(12px,2vw,20px);display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(16px,3vw,32px)}
+@media(max-width:760px){.win__body{grid-template-columns:minmax(0,1fr)}}
+.ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;align-content:start}
+.ctl label{display:grid;gap:3px;font:300 12px var(--mono)}
+.ctl input,.ctl select{font:400 16px var(--mono);color:var(--ink);background:var(--bg);border:1px solid var(--hair);padding:8px;min-height:44px;width:100%;border-radius:0}
+.ctl input:focus-visible,.ctl select:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.ctl .w2{grid-column:1/-1}.ctl .chk{display:flex;gap:8px;align-items:center;min-height:44px}.ctl .chk input{width:20px;min-height:20px}
+.run{font:500 16px var(--sans);background:var(--ink);color:var(--bg);border:0;padding:10px 14px;min-height:44px;cursor:pointer;grid-column:1/-1}
+.out{display:grid;gap:14px;align-content:start}
+.big{font-weight:500;font-size:clamp(40px,6vw,64px);line-height:.85;color:var(--ink86);white-space:nowrap}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:0;border-top:1px solid var(--hair)}
+.kv div{border-left:1px solid var(--hair);padding:6px 10px;display:grid;gap:2px}.kv b{font:400 17px var(--mono);white-space:nowrap}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.note{font-size:14px;color:var(--ink86);border-left:1px solid var(--ink);padding:4px 10px}
+.rows{display:grid;gap:5px}.rows .r{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font:12px var(--mono)}
+.rows .t{height:12px;border-bottom:1px solid var(--hair);position:relative}.rows .t i{position:absolute;left:0;bottom:-1px;height:12px;background:var(--ink)}
+.rows .r span:last-child{text-align:right}
+</style>
+<section class="band" id="lab" style="border-top:1px solid var(--hair)">
+  <div class="wrap">
+    <span class="lbl">Reference · More pricers</span>
+    <h2 style="margin-top:10px">Five More Instruments You Can Run</h2>
+    <p style="max-width:68ch;margin-top:14px;color:var(--ink86)">The lab uses flat vol, GBM, a seeded RNG and continuous rates. That is deliberately simpler than a production model library such as MFL, so you can see each mechanism on its own. Every window includes a "break it" control that reproduces a class of incident from the list.</p>
+
+    <div class="win" id="w-bs"><div class="win__bar"><span>VANILLA.BS — Black-Scholes &amp; Greeks</span><span>Engine 2</span></div>
+      <div class="win__body">
+        <form class="ctl" id="f-bs">
+          <label>Type<select id="bs-t"><option value="c">Call</option><option value="p">Put</option></select></label>
+          <label>Spot S<input id="bs-S" type="number" value="100" step="1"></label>
+          <label>Strike K<input id="bs-K" type="number" value="100" step="1"></label>
+          <label>Expiry T (yrs)<input id="bs-T" type="number" value="1" step="0.25" min="0.01"></label>
+          <label>Vol σ %<input id="bs-v" type="number" value="25" step="1" min="1"></label>
+          <label>Rate r %<input id="bs-r" type="number" value="4" step="0.25"></label>
+          <label>Div yield q %<input id="bs-q" type="number" value="1.5" step="0.25"></label>
+          <label>Break it: stale spot<select id="bs-st"><option value="0">Live</option><option value="-3">T-1 (−3%)</option><option value="3">T-1 (+3%)</option></select></label>
+        </form>
+        <div class="out">
+          <div><span class="lbl">Price</span><div class="big" id="bs-px">—</div></div>
+          <div class="kv" id="bs-g"></div>
+          <div class="fig" id="bs-fig" aria-label="Payoff at expiry and value today across spot"><svg></svg></div>
+          <p class="note" id="bs-n"></p>
+        </div>
+      </div></div>
+
+    <div class="win" id="w-trs"><div class="win__bar"><span>TRS.MTM — Total Return Swap Valuation</span><span>Engine 1</span></div>
+      <div class="win__body">
+        <form class="ctl" id="f-trs">
+          <label>Client direction<select id="t-dir"><option value="1">Client long (receives perf)</option><option value="-1">Client short (pays perf)</option></select></label>
+          <label>Shares<input id="t-n" type="number" value="100000" step="1000"></label>
+          <label>Reset price<input id="t-s0" type="number" value="50" step="0.5"></label>
+          <label>Current price<input id="t-s" type="number" value="53" step="0.5"></label>
+          <label>Divs / share (period)<input id="t-d" type="number" value="0.40" step="0.05"></label>
+          <label>Div pass-through %<input id="t-dp" type="number" value="100" step="5"></label>
+          <label>SOFR %<input id="t-r" type="number" value="4.3" step="0.05"></label>
+          <label>Spread bp<input id="t-sp" type="number" value="45" step="5"></label>
+          <label>Days since reset<input id="t-days" type="number" value="31" step="1"></label>
+          <label>Borrow fee bp (short)<input id="t-bf" type="number" value="25" step="5"></label>
+          <label class="w2">Break it: equity price used<select id="t-st"><option value="0">Today's close</option><option value="1">T-1 close (stale feed, 52.10)</option></select></label>
+        </form>
+        <div class="out">
+          <div><span class="lbl">MTM to client (USD)</span><div class="big" id="t-px">—</div></div>
+          <div class="kv" id="t-kv"></div>
+          <p class="note" id="t-n"></p>
+        </div>
+      </div></div>
+
+    <div class="win" id="w-ac"><div class="win__bar"><span>AUTOCALL.MC — Phoenix Autocallable, Monte Carlo</span><span>Engine 3</span></div>
+      <div class="win__body">
+        <form class="ctl" id="f-ac">
+          <label>Maturity (yrs)<input id="a-T" type="number" value="3" min="1" max="6" step="1"></label>
+          <label>Obs / year<select id="a-f"><option>1</option><option>2</option><option selected>4</option><option>12</option></select></label>
+          <label>Autocall barrier %<input id="a-acb" type="number" value="100" step="5"></label>
+          <label>Coupon barrier %<input id="a-cb" type="number" value="70" step="5"></label>
+          <label>Knock-in barrier %<input id="a-kib" type="number" value="60" step="5"></label>
+          <label>Coupon % p.a.<input id="a-c" type="number" value="9" step="0.5"></label>
+          <label>KI monitoring<select id="a-ki"><option value="e">At maturity (European)</option><option value="d">Daily (American)</option></select></label>
+          <label>Vol σ %<input id="a-v" type="number" value="25" step="1"></label>
+          <label>Rate r %<input id="a-r" type="number" value="4" step="0.25"></label>
+          <label>Div yield q %<input id="a-q" type="number" value="2" step="0.25"></label>
+          <label>Paths<select id="a-n"><option>2000</option><option selected>8000</option><option>20000</option></select></label>
+          <label class="chk"><input type="checkbox" id="a-m" checked>Memory coupon</label>
+          <button class="run" type="button" id="a-run">Run Monte Carlo</button>
+        </form>
+        <div class="out">
+          <div><span class="lbl">PV, % of notional (issuer's cost to deliver)</span><div class="big" id="a-px">—</div></div>
+          <div class="kv" id="a-kv"></div>
+          <div><span class="lbl">Where the note ends: probability by observation</span><div class="rows" id="a-rows" style="margin-top:8px"></div></div>
+          <div class="fig" id="a-fig" aria-label="Sample simulated paths with barriers"><svg></svg></div>
+          <p class="note">Pricing is <code>Σ discounted coupons + discounted redemption</code> averaged over paths. The booking system has to store every number on this form: the observation schedule, the three barriers, memory, KI style, and the initial fixing that all the percentages refer to. If the initial fixing is wrong, every barrier is wrong. Delta is computed by bumping spot ±1% using the same random numbers (common random numbers), which is how production MC Greeks avoid noise.</p>
+        </div>
+      </div></div>
+
+    <div class="win" id="w-pl"><div class="win__bar"><span>PAYOFF.LAB — One MC Engine, Many Payoffs</span><span>Engine 2–3</span></div>
+      <div class="win__body">
+        <form class="ctl" id="f-pl">
+          <label class="w2">Product<select id="p-k"><option value="eu">European call (check vs BS)</option><option value="as">Asian call (monthly avg)</option><option value="bk">Basket call (2 assets)</option><option value="rc">Reverse convertible</option><option value="cq">Cliquet (monthly, local cap/floor)</option></select></label>
+          <label>Strike % / RC strike<input id="p-K" type="number" value="100" step="5"></label>
+          <label>Maturity (yrs)<input id="p-T" type="number" value="1" step="0.5" min="0.25"></label>
+          <label>Vol σ %<input id="p-v" type="number" value="25" step="1"></label>
+          <label>Rate r %<input id="p-r" type="number" value="4" step="0.25"></label>
+          <label data-for="bk">Correlation ρ<input id="p-rho" type="number" value="0.5" step="0.1" min="-1" max="1"></label>
+          <label data-for="rc">RC coupon % p.a.<input id="p-c" type="number" value="10" step="0.5"></label>
+          <label data-for="cq">Local cap %<input id="p-cap" type="number" value="2" step="0.5"></label>
+          <label data-for="cq">Local floor %<input id="p-flo" type="number" value="-1" step="0.5"></label>
+          <label data-for="cq">Global floor %<input id="p-gf" type="number" value="0" step="1"></label>
+          <label>Paths<select id="p-n"><option>5000</option><option selected>20000</option><option>50000</option></select></label>
+          <button class="run" type="button" id="p-run">Price</button>
+        </form>
+        <div class="out">
+          <div><span class="lbl">MC price (per 100 notional)</span><div class="big" id="p-px">—</div></div>
+          <div class="kv" id="p-kv"></div>
+          <p class="note" id="p-n"></p>
+        </div>
+      </div></div>
+
+    <div class="win" id="w-vs"><div class="win__bar"><span>VARSWAP.FIX — Realized Variance From Daily Fixings</span><span>Engine 2</span></div>
+      <div class="win__body">
+        <form class="ctl" id="f-vs">
+          <label>True vol σ %<input id="v-s" type="number" value="20" step="1"></label>
+          <label>Strike K (vol)<input id="v-K" type="number" value="20" step="0.5"></label>
+          <label>Vega notional $<input id="v-N" type="number" value="100000" step="10000"></label>
+          <label>Seed<input id="v-seed" type="number" value="11" step="1"></label>
+          <label class="w2">Break it: fixing on day 120<select id="v-b"><option value="c">Clean</option><option value="f">Fat-finger: +10% for one day</option><option value="m">Missing fixing: day skipped</option><option value="s">Stale: day 120 = day 119</option></select></label>
+        </form>
+        <div class="out">
+          <div><span class="lbl">Client P&amp;L (long variance)</span><div class="big" id="v-px">—</div></div>
+          <div class="kv" id="v-kv"></div>
+          <div class="fig" id="v-fig" aria-label="Simulated one-year fixing path"><svg></svg></div>
+          <p class="note">Realized variance is <code>(252/N)·Σ ln(Sᵢ/Sᵢ₋₁)²</code>, and payoff is <code>N_var·(σ²_R − K²)</code> with <code>N_var = N_vega / 2K</code>. Every daily fixing feeds the payoff directly. A single bad fixing adds two large squared returns and can move P&amp;L by hundreds of thousands. That's why "manual fixing corrections" in your incident list is an economics problem, not just an ops chore.</p>
+        </div>
+      </div></div>
+  </div>
+</section>
+
+<style>
+.pinkband{background:var(--pink)}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:28px;border-top:1px solid var(--ink)}
+.flow>div{border-left:1px solid var(--ink);padding:10px 14px 16px;display:grid;gap:6px;align-content:start;position:relative}
+.flow .n{font:22px/1 var(--pix)}.flow b{font-weight:500;font-size:19px;line-height:1.05}.flow p{font-size:14.5px;line-height:1.35}
+.flow .br{font:300 12px var(--mono);border-top:1px solid var(--hair);padding-top:6px}
+@media(max-width:900px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.flow{grid-template-columns:minmax(0,1fr)}}
+.tbl{width:100%;border-collapse:collapse;font-size:15px;margin-top:20px}
+.tbl th{background:var(--wash);font-weight:500;text-align:left}.tbl th,.tbl td{border-top:1px solid var(--hair);border-left:1px solid var(--hair);padding:9px 11px;vertical-align:top;line-height:1.35}
+.tbl td b{font-weight:500}
+</style>
+<section class="band pinkband" id="flow">
+  <div class="wrap">
+    <span class="lbl">Reference · How a booking system processes a trade</span>
+    <h2 style="margin-top:10px">A Trade Is a Pipeline, Not a Row</h2>
+    <p style="max-width:68ch;margin-top:14px">Every exotics booking system follows the same overall path, whatever it's called internally. Each incident category in your list fails at one specific stage below.</p>
+    <div class="flow" id="flowgrid"></div>
+    <h3 style="margin-top:44px">Lifecycle events: what the system must do, and how it fails</h3>
+    <div class="scroll"><table class="tbl stack" id="evt"><thead><tr><th>Event</th><th>Products</th><th>System action</th><th>Typical break</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<section class="band" id="weak">
+  <div class="wrap">
+    <span class="lbl">Reference · Engineering diagnosis</span>
+    <h2 style="margin-top:10px">Six Symptoms, Six Missing Disciplines</h2>
+    <p style="max-width:68ch;margin-top:14px;color:var(--ink86)">The incident categories describe symptoms. Underneath, each one points to an engineering discipline the platform probably lacks. Treat this table as a set of hypotheses to test against code, logs and the ticket history, not as findings.</p>
+    <div class="scroll"><table class="tbl stack" id="wk"><thead><tr><th>Symptom (from incidents)</th><th>Likely root cause</th><th>What good looks like</th><th>How to verify in week 1–4</th></tr></thead><tbody></tbody></table></div>
+    <div class="spine" style="margin-top:36px">
+      <span class="lbl">Nuance</span>
+      <ul style="display:grid;gap:8px;padding-left:18px;font-size:15.5px">
+        <li><b style="font-weight:500">Email is a biased sample.</b> It over-represents loud, cross-team incidents (feeds, recon breaks) and under-represents chronic quiet ones (slow valuations nobody escalates anymore).</li>
+        <li><b style="font-weight:500">Long-lived systems are usually right for a reason.</b> "Sign of quantity = direction" may be a deliberate convention that every downstream consumer depends on. Understand who reads a field before proposing to change it.</li>
+        <li><b style="font-weight:500">The highest-leverage first contribution is usually observability, not a rewrite.</b> A validation gate on market data, or a correlation ID per valuation run, is low risk, visible to traders, and teaches you the whole data path.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="plan" style="border-top:1px solid var(--hair)">
+  <div class="wrap">
+    <span class="lbl">Study plan &amp; self-check</span>
+    <h2 style="margin-top:10px">Six Weeks, in Your Incident Order</h2>
+    <div class="scroll"><table class="tbl stack" id="pl"><thead><tr><th>Week</th><th>Topic</th><th>Theory to own</th><th>In the system, find…</th></tr></thead><tbody></tbody></table></div>
+    <h3 style="margin-top:44px">Self-check: answer first, then reveal</h3>
+    <div id="qs" style="margin-top:12px"></div>
+  </div>
+</section>
+
+<footer style="background:var(--ink);color:var(--bg);padding:24px max(5vw,16px);font-size:14px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between">
+  <span>Equity Derivatives Study Lab · general industry material, not any firm's internal documentation</span><span class="lbl">Models: GBM, flat vol, seeded RNG</span>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id), v=id=>parseFloat($(id).value);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f=(x,d=2)=>x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const usd=x=>(x<0?'−$':'$')+f(Math.abs(x),0);
+
+/* ---------- product data ---------- */
+const E={1:'Delta-one',2:'Vol surface',3:'Monte Carlo',4:'Rates hybrid'};
+const P=[
+{n:'Equity Total Return Swap (TRS)',e:1,what:'Client receives the stock\'s total return (price change plus dividends) and pays floating funding (SOFR + spread) on the notional. It gives synthetic exposure without owning the shares. The dealer hedges by holding the stock.',px:'Linear. PV = notional·(S/S_reset − 1) + accrued dividends − accrued financing. No vol. The forward depends on spot, dividends, the funding curve and repo/borrow.',inp:['Spot and official closing price','Dividend forecasts and actual ex-dates/amounts','Funding curve (SOFR) and spread','Borrow fee for shorts','Reset/fixing prices on each reset date','Corporate actions (splits, mergers)'],bk:'Two legs: an equity leg (underlying, quantity, reset schedule, dividend treatment) and a financing leg (index, spread, day count, payment schedule). Resets re-strike the notional. Partial unwinds create new lots.',brk:'Missing equity or financing schedule; T-1 price used as the reset fixing; dividend not captured on its ex-date; corporate action not applied, so the quantity is wrong.',q:'Why does a TRS reset (re-striking the notional) shrink counterparty exposure, and what does the system have to do on a reset date?',a:'At a reset, accumulated MTM is paid in cash and the notional is re-struck at the new price, so exposure starts again near zero. That needs the official fixing price, a cash payment generated to settlements, new lot notional, and a new accrual period on the financing leg. A missing fixing blocks all of it.'},
+{n:'Prime Brokerage Swap (PB / portfolio swap)',e:1,what:'A TRS wrapped around a hedge fund\'s whole portfolio: thousands of lines under one master confirmation, often with daily resets or monthly cash settlement. The economics match a TRS; the difficulty is scale.',px:'As TRS, line by line, aggregated. Margin/IA is set by the PB risk methodology (your Barclays world).',inp:['Everything a TRS needs × thousands of lines','Client-specific spread schedules','Margin parameters / Independent Amount'],bk:'Usually a swap header (agreement, counterparty, currency) with many underlying lines. Often booked in an upstream PB system and translated into the exotics system.',brk:'Ticker mapping fails during translation; a line is missing after conversion; reconciliation breaks between the PB platform and the risk system.',q:'Why do PB swaps generate most of the "could not map ticker" errors and not autocallables?',a:'Volume and breadth. PB swaps reference thousands of different single stocks, including newly listed, renamed or delisted ones. A structured note references a handful of liquid indices that rarely change. Mapping failures grow with the number of distinct identifiers that change.'},
+{n:'ETF Swap',e:1,what:'TRS on an ETF. Same mechanics, but dividends are the fund\'s distributions, and the hedge can be the ETF itself or its constituents (creation/redemption).',px:'Linear, as TRS. Distributions and the fund\'s fee drag matter for the forward.',inp:['ETF price and NAV','Distribution schedule','Funding, borrow'],bk:'As TRS, with the ETF as the underlying. Corporate actions are fund distributions and occasional splits.',brk:'Distribution data missing or late; difference between ETF NAV and market price at the fixing.',q:'What is the difference between an ETF\'s NAV and its closing price, and which one should the swap fix on?',a:'NAV is the value of the holdings; the close is the traded price, and they can differ (premium/discount). The term sheet says which one is the fixing source, usually the official close. Using the wrong one is a quiet valuation error.'},
+{n:'Loan-linked Swap',e:1,what:'Likely meaning (confirm on a term sheet): a swap whose financing leg is tied to a loan facility, or a swap used to give the client leveraged exposure in a lending-like format. The economics are delta-one plus credit-style terms.',px:'Linear, plus whatever credit or margin triggers are in the documentation.',inp:['As TRS','Loan rate or facility terms','Collateral / LTV triggers'],bk:'A financing leg that refers to an external loan schedule, which is the kind of dependency behind "cannot find valid financing schedule".',brk:'The external schedule isn\'t found or doesn\'t match the swap; rate changes on the loan don\'t reach the swap.',q:'What question would you ask the desk to pin down what "loan-linked" means here?',a:'Ask what drives the financing leg\'s rate and dates, who owns that schedule (lending desk, PB, treasury), and what happens to the swap when the loan is repaid or reset early.'},
+{n:'Vanilla Options',e:2,what:'Right to buy (call) or sell (put) at strike K on expiry. Listed or OTC, European or American.',px:'Black-Scholes with the implied vol read off the surface at (K, T). American: binomial tree / PDE. Risk: delta, gamma, vega, theta.',inp:['Spot','Vol surface (strike × expiry)','Rates, dividends','Exercise style'],bk:'Underlying, strike, expiry, call/put, style, quantity with sign, premium and settlement terms (cash / physical).',brk:'A stale vol surface gives wrong vega P&L; the expiry fixing is missing so exercise can\'t be decided.',q:'Run the BS window: why is vega largest near ATM and long-dated?',a:'Vega = S·e^{−qT}·φ(d₁)·√T. φ(d₁) peaks when d₁ ≈ 0 (near ATM) and √T grows with time. Deep ITM/OTM options barely respond to vol because the outcome is nearly certain.'},
+{n:'Asian Options',e:2,what:'The payoff uses the average of fixings over a schedule instead of the terminal price. Cheaper than vanilla because averaging lowers effective vol, and harder to manipulate at a single fixing.',px:'Arithmetic average has no closed form → MC or moment-matching (Turnbull–Wakeman). Geometric average has a closed form, used as a control variate.',inp:['Vol surface','The fixing schedule and every realized fixing so far'],bk:'An averaging schedule with a status per date (fixed / unfixed) and the stored fixing values. Once fixings start, part of the payoff is locked in.',brk:'A fixing is missing, so the valuation either fails or silently uses a proxy. Each past fixing stored is a liability if it\'s wrong.',q:'In PAYOFF.LAB compare the Asian and European prices. Why is the Asian cheaper, and roughly by how much in vol terms?',a:'Averaging evenly over [0,T] gives an effective variance of about σ²T/3, so effective vol is about σ/√3 (≈58% of σ). That lowers the time value. In the lab it comes out at roughly 55–60% of the European price at the money.'},
+{n:'Basket Options',e:2,what:'Option on a weighted basket of underlyings. Investors get diversified exposure, and correlation becomes a priced input.',px:'MC with correlated GBM (Cholesky on the correlation matrix), or moment-matching. Basket vol² = Σᵢⱼ wᵢwⱼσᵢσⱼρᵢⱼ.',inp:['Each underlying\'s vol surface','Correlation matrix','FX if the underlyings are cross-currency (quanto)'],bk:'A list of underlyings with weights and initial fixings, and a correlation set ID on the trade.',brk:'One component\'s data is missing, which fails the whole basket; correlation matrix not positive semi-definite; a component delisted.',q:'Set ρ = 1 and then ρ = 0 in PAYOFF.LAB. Explain the price change.',a:'At ρ=1 the basket behaves like one asset with σ. At ρ=0 diversification cancels part of the moves, basket vol drops (≈σ/√2 for 2 equal assets), and the call gets cheaper. A long basket option is long correlation.'},
+{n:'Dispersion Trades',e:2,what:'Sell index volatility and buy volatility on the constituents (or the reverse). It\'s a trade on implied correlation: index variance ≈ Σwᵢ²σᵢ² + ΣΣ wᵢwⱼσᵢσⱼρ.',px:'Each leg priced as vanilla or variance swaps on its own surface. Risk is expressed as correlation exposure, and P&L depends on realized vs implied correlation.',inp:['Index and single-stock surfaces','Weights','Implied correlation (derived)'],bk:'A package: many legs booked together under one strategy ID. Lifecycle has to keep the package consistent.',brk:'Legs booked or unwound out of sync; one leg\'s market data missing makes the package look unhedged.',q:'If single-stock vols rise and index vol stays flat, what happened to implied correlation, and who made money?',a:'Implied correlation fell. Whoever is long the single-stock vol and short the index vol (the classic dispersion position) gained.'},
+{n:'Variance Swaps',e:2,what:'Pays realized variance minus the strike K² on a variance notional. Pure volatility exposure with no delta-hedging path dependence for the holder.',px:'Fair strike is replicated by a strip of OTM options weighted by 1/K² (the log contract). K_var ≈ ATM vol plus a skew premium. Valued from realized-so-far plus implied-for-the-remaining period.',inp:['Every daily closing fixing','Full strike range of the vol surface (wings matter)','Caps on realized vol (common for single stocks)'],bk:'Vega notional, strike, observation calendar, cap, disruption-event rules, and the running sum of squared log returns.',brk:'A bad or missing fixing feeds the payoff directly (see VARSWAP.FIX); holiday calendar mismatch changes N.',q:'Why is the variance swap strike usually above ATM implied vol?',a:'The replicating strip weights OTM puts by 1/K², and equity skew makes those puts expensive. So the fair variance strike includes a skew premium above ATM vol.'},
+{n:'Autocallables (Phoenix / Athena)',e:3,what:'The best-selling equity structured note. It pays a high conditional coupon, redeems early if the underlying is at or above the autocall barrier on an observation date, and if it never calls and finishes below a knock-in barrier, the investor takes the loss of the underlying. In effect the investor is short a down-and-in put and short volatility.',px:'Monte Carlo with local vol or local-stochastic vol, because pricing depends on skew around the barriers. Greeks are computed by bumping with common random numbers. Barrier shifts are applied for hedgeability.',inp:['Initial fixing (strike date)','Every observation fixing','Vol surface (skew is critical)','Dividends, rates, repo','Correlation for worst-of baskets'],bk:'Observation schedule, three barriers in % of the initial fixing, memory flag, KI style, notional, and the trade status (live / called / KI-hit / matured).',brk:'Trade still shows as live after it autocalled; buy/sell direction not explicit (only the sign of quantity); observation fixing missing; worst-of underlying with a stale price.',q:'Run AUTOCALL.MC and raise vol from 25% to 35%. Does the PV (issuer\'s cost) go up or down? Why do desks say the investor is short vol?',a:'PV falls. Higher vol makes the knock-in more likely and early calls less reliable, so the note is worth less to the investor. The investor is effectively short a down-and-in put, so they are short vol, and the desk is long vol. That\'s why autocall issuance pushes down long-dated skew in the market.'},
+{n:'Reverse Convertibles',e:3,what:'A note that pays a high fixed coupon, and at maturity redeems either par or shares (or cash equal to them) if the underlying ends below the strike. Economically it is a bond plus a short put.',px:'Bond PV + coupons − put(K). Vanilla RC: BS closed form. Barrier RC (put only activates below a KI): MC or closed-form barrier formulas.',inp:['As vanilla option','Issuer funding curve (the bond leg)'],bk:'Coupon schedule, strike, conversion ratio, settlement type (physical shares vs cash).',brk:'Physical delivery quantity wrong after a corporate action; coupon schedule generated wrong.',q:'Use PAYOFF.LAB "Reverse convertible": check that MC ≈ bond − put. What happens to the fair coupon when vol rises?',a:'The put is worth more when vol rises. The investor is selling that put, so the issuer can pay a higher coupon. High-vol names produce the eye-catching coupons.'},
+{n:'Callable Notes',e:3,what:'The issuer can redeem the note early on call dates. The investor is short a Bermudan call held by the issuer, so they get a higher coupon in exchange.',px:'Bermudan exercise: backward induction on a tree/PDE, or Longstaff–Schwartz regression MC. Conceptually the opposite of an autocall: the issuer chooses, nothing triggers automatically.',inp:['Model of the underlying (equity, rates or hybrid)','Call schedule and notice periods'],bk:'Call schedule, notice dates, call price. The call decision is an event that someone (the desk) records; the system does not decide it automatically.',brk:'The call is exercised but not captured, so the trade lives on in the system.',q:'Why can\'t plain forward-simulation MC price a callable note, and what does LSM add?',a:'Exercise depends on the continuation value, which you only know by working backward from the end. LSM regresses discounted future cash flows on state variables at each call date to estimate continuation value along forward paths.'},
+{n:'Cliquets (compound / ratchet)',e:3,what:'Sum (or product, for compound) of periodic returns, each capped and floored locally, with a global floor such as capital protection. Gives capped participation in a steady rally.',px:'Very sensitive to forward skew (how vol behaves in future periods). Local vol makes forward skew too flat over time, so desks use stochastic vol / LSV. The classic model-risk product.',inp:['Every reset fixing','Vol model with realistic forward-skew dynamics'],bk:'Reset schedule, local cap/floor, global floor/cap, compounding flag, stored realized periodic returns.',brk:'Reset fixing missing or corrected after the fact; locked-in returns change retroactively.',q:'In PAYOFF.LAB, why does raising vol barely change (or even lower) the cliquet price, unlike a call?',a:'Local caps cut off the upside and local floors limit the downside per period. More vol pushes more months into the caps and floors, so the payoff isn\'t convex in vol the way a call is. Sign and size depend on where the cap and floor sit, which is why the vol model (forward skew) dominates.'},
+{n:'Fund-Linked Notes',e:3,what:'Note referencing a fund (mutual fund, hedge fund) NAV, often with capital protection via CPPI or an option overlay.',px:'Option on a NAV with irregular, lagged publication. Often priced by MC with a target-vol or CPPI rebalancing rule.',inp:['Fund NAV history and publication lag','Fund\'s dealing frequency / redemption terms'],bk:'Underlying is a fund identifier with a NAV source and lag, not an exchange ticker.',brk:'NAV not published on time; the system expects a daily exchange price that never arrives.',q:'Why does a NAV published with a 3-day lag break a system built for exchange closes?',a:'Valuation and fixing jobs expect a price at a given cutoff. A lagged NAV means the "fixing" for date t arrives at t+3. Without explicit as-of vs. received-at timestamps, jobs either fail or silently use the previous value.'},
+{n:'Stable Growth Notes',e:3,what:'Likely meaning (confirm): capital-protected notes with smoothed or capped participation, such as a cliquet or a lock-in/ratchet that pays a steady minimum return.',px:'Usually cliquet or lookback machinery, so the same forward-skew sensitivity applies.',inp:['As cliquet'],bk:'As cliquet: reset schedule plus caps, floors and lock-in levels.',brk:'As cliquet.',q:'Ask: which payoff family is this in the model library, and which model is approved for it?',a:'This question is meant for the desk or Mark. Every structured product should map to one model-library payoff template and one approved model. Finding that mapping is part of ramp-up.'},
+{n:'Quant Fund / QIS Notes',e:3,what:'A note on a Quantitative Investment Strategy index: a rules-based strategy (momentum, carry, vol-selling, dispersion) run by the bank and published as an index level, often with a vol target or decrement.',px:'The underlying is the strategy index. Options on it are priced with MC where the index level evolves by its rulebook (vol-target rebalancing, decrement fees), or with a vol model fitted to the index\'s realized behaviour.',inp:['Daily index level (calculated by the bank or an agent)','The constituents and rulebook if computed internally','Decrement, rebalancing rules'],bk:'Underlying = a custom index ID (often a non-standard ticker). Its daily level is itself a calculated fixing.',brk:'Custom index level not calculated or published, which causes a cascade of missing fixings; manual index corrections, consistent with the custom-index RICs in the incident list.',q:'What makes a QIS index fixing riskier than an S&P 500 fixing?',a:'An exchange publishes the S&P level independently. A QIS level is computed by the bank (or its calculation agent) from many inputs and rules, so any upstream data error spreads into every note on that index, and the bank owns the correction process.'},
+{n:'EUR CMS Range Accrual (CRAN)',e:4,what:'Callable range accrual note: each day the reference rate (e.g. EUR CMS 10y, or a CMS spread) is inside a range, coupon accrues. The issuer can call it.',px:'Each day is a digital on CMS. CMS needs a convexity adjustment from the swaption smile (SABR / static replication). Callability adds Bermudan exercise via LMM / Hull-White MC with LSM.',inp:['EUR swap curve','Swaption vol cube (SABR parameters)','Daily CMS fixings'],bk:'Range bounds, accrual calendar, daily fixing history, call schedule.',brk:'Daily CMS fixing missing; swaption cube stale.',q:'Why does a CMS rate need a convexity adjustment while a swap rate forward does not?',a:'A CMS pays the swap rate on a date other than its natural annuity numeraire. Changing measure creates a convexity term that grows with swaption vol and tenor.'},
+{n:'Swaption Vol Surfaces / CMS-linked',e:4,what:'Market data object rather than a product: the cube of swaption implied vols (expiry × tenor × strike) that every CMS product consumes.',px:'Usually SABR fitted per (expiry, tenor) slice. Normal (bachelier) vols are standard in EUR now that rates can be negative.',inp:['Broker / venue quotes','Calibration routine'],bk:'Stored as a market data set with an as-of date and calibration status.',brk:'Calibration fails, so the last good set gets used silently.',q:'If a SABR calibration fails overnight, what should the system do?',a:'Fall back to the last good set only with an explicit flag ("stale since…") visible in valuation output and P&L, and alert. A silent fallback is how stale data turns into unexplained P&L.'}
+];
+let cur=0;
+const pf=$('filters');
+pf.innerHTML=['All',...Object.values(E)].map((t,i)=>`<button type="button" data-e="${i}" aria-pressed="${i===0}">${t}</button>`).join('');
+const renderP=()=>{$('prods').innerHTML=P.filter(p=>!cur||p.e===cur).map(p=>`<details class="prod"><summary><span><span class="nm">${esc(p.n)}</span><br><span class="eg">Engine ${p.e} · ${E[p.e]}</span></span><span class="box">+</span></summary><div class="pgrid"><div class="full"><span class="lbl">Economics</span><p>${esc(p.what)}</p></div><div><span class="lbl">Pricing model</span><p>${esc(p.px)}</p></div><div><span class="lbl">Inputs it consumes</span><ul>${p.inp.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><span class="lbl">Booking-system representation</span><p>${esc(p.bk)}</p></div><div><span class="lbl">What breaks in production</span><p>${esc(p.brk)}</p></div><div class="full"><div class="ask">${esc(p.q)}<details><summary>Tried it? Reveal answer</summary><p style="font-style:normal;margin-top:6px">${esc(p.a)}</p></details></div></div></div></details>`).join('')};
+pf.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=+b.dataset.e;pf.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderP()});
+renderP();
+
+/* ---------- math ---------- */
+const N=x=>{const t=1/(1+0.2316419*Math.abs(x)),d=0.3989422804*Math.exp(-x*x/2),p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return x>0?1-p:p};
+const bs=(S,K,T,r,q,s,call)=>{const sq=s*Math.sqrt(T),d1=(Math.log(S/K)+(r-q+s*s/2)*T)/sq,d2=d1-sq,dq=Math.exp(-q*T),dr=Math.exp(-r*T),n1=Math.exp(-d1*d1/2)/Math.sqrt(2*Math.PI);
+ const price=call?S*dq*N(d1)-K*dr*N(d2):K*dr*N(-d2)-S*dq*N(-d1);
+ return{price,delta:call?dq*N(d1):dq*(N(d1)-1),gamma:dq*n1/(S*sq),vega:S*dq*n1*Math.sqrt(T)/100,
+ theta:(-S*dq*n1*s/(2*Math.sqrt(T))+(call?q*S*dq*N(d1)-r*K*dr*N(d2):-q*S*dq*N(-d1)+r*K*dr*N(-d2)))/365,rho:(call?K*T*dr*N(d2):-K*T*dr*N(-d2))/100,d1,d2}};
+const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gs=r=>{let u=r();while(u===0)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(6.283185307*r())};
+
+/* ---------- svg helper ---------- */
+const plot=(host,series,opts={})=>{const s=host.querySelector('svg');const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;const L=44,R=10,T=10,B=26;
+ let xs=[],ys=[];series.forEach(o=>o.pts.forEach(p=>{xs.push(p[0]);ys.push(p[1])}));(opts.hl||[]).forEach(h=>ys.push(h.y));
+ const x0=Math.min(...xs),x1=Math.max(...xs);let y0=Math.min(...ys),y1=Math.max(...ys);const pad=(y1-y0)*.08||1;y0-=pad;y1+=pad;
+ const X=x=>L+(x-x0)/(x1-x0||1)*(W-L-R),Y=y=>T+(1-(y-y0)/(y1-y0))*(H-T-B);
+ let g='';const nt=W<520?3:5;for(let i=0;i<=nt;i++){const yy=y0+(y1-y0)*i/nt;g+=`<line x1="${L}" x2="${W-R}" y1="${Y(yy)}" y2="${Y(yy)}" stroke="var(--hair)"/><text x="${L-6}" y="${Y(yy)+4}" text-anchor="end" font-size="11" font-family="var(--mono)" fill="currentColor" opacity=".7">${opts.fy?opts.fy(yy):yy.toFixed(0)}</text>`}
+ g+=`<text x="${W-R}" y="${H-6}" text-anchor="end" font-size="11" font-family="var(--mono)" fill="currentColor" opacity=".7">${esc(opts.xl||'')}</text>`;
+ (opts.vl||[]).forEach(x=>g+=`<line x1="${X(x)}" x2="${X(x)}" y1="${T}" y2="${H-B}" stroke="var(--hair)" stroke-dasharray="2 3"/>`);
+ (opts.hl||[]).forEach(h=>g+=`<line x1="${L}" x2="${W-R}" y1="${Y(h.y)}" y2="${Y(h.y)}" stroke="currentColor" stroke-dasharray="5 4" opacity=".8"/><text x="${W-R-4}" y="${Y(h.y)-4}" text-anchor="end" font-size="11" font-family="var(--mono)" fill="currentColor">${esc(h.t)}</text>`);
+ series.forEach(o=>{g+=`<polyline fill="none" stroke="currentColor" stroke-width="${o.w||1.5}" opacity="${o.o||1}" points="${o.pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}"/>`});
+ (opts.mk||[]).forEach(m=>g+=`<rect x="${X(m[0])-4}" y="${Y(m[1])-4}" width="8" height="8" fill="currentColor"/>`+(m[2]?`<text x="${X(m[0])+8}" y="${Y(m[1])-8}" font-size="11" font-family="var(--mono)" fill="currentColor">${esc(m[2])}</text>`:''));
+ s.innerHTML=g};host._d=draw;if(!host._ro){host._ro=new ResizeObserver(()=>host._d());host._ro.observe(s)}draw()};
+const kv=(id,arr)=>$(id).innerHTML=arr.map(([k,x])=>`<div><span class="lbl">${esc(k)}</span><b>${esc(x)}</b></div>`).join('');
+
+/* ---------- BS ---------- */
+const runBS=()=>{const call=$('bs-t').value==='c',S0=v('bs-S'),K=v('bs-K'),T=Math.max(v('bs-T'),.01),s=v('bs-v')/100,r=v('bs-r')/100,q=v('bs-q')/100,st=v('bs-st')/100;
+ const S=S0*(1+st),g=bs(S,K,T,r,q,s,call),live=bs(S0,K,T,r,q,s,call);
+ $('bs-px').textContent=f(g.price,3);
+ kv('bs-g',[['Delta',f(g.delta,3)],['Gamma',f(g.gamma,4)],['Vega /1vol',f(g.vega,3)],['Theta /day',f(g.theta,4)],['Rho /1%',f(g.rho,3)],['d1 · d2',f(g.d1,2)+' · '+f(g.d2,2)]]);
+ const pts=[],pay=[];for(let i=0;i<=60;i++){const x=K*(.5+i/60);pts.push([x,bs(x,K,T,r,q,s,call).price]);pay.push([x,Math.max(call?x-K:K-x,0)])}
+ plot($('bs-fig'),[{pts:pay,o:.35,w:1.2},{pts}],{mk:[[S,g.price,'spot used']],xl:'spot →',fy:y=>y.toFixed(0)});
+ $('bs-n').textContent=st?`Valuing on a stale spot (${f(S,2)} instead of ${f(S0,2)}) mis-states PV by ${f(g.price-live.price,3)} per option, about delta × spot error. On 50,000 contracts × 100 multiplier that's ${usd((g.price-live.price)*5e6)} of false P&L, and delta and gamma are wrong too, so the hedge is wrong.`:'The faint line is payoff at expiry; the solid line is value today. The gap is time value, largest at the money. Gamma is the curvature of the solid line.'};
+$('f-bs').addEventListener('input',runBS);
+
+/* ---------- TRS ---------- */
+const runTRS=()=>{const dir=v('t-dir'),n=v('t-n'),s0=v('t-s0'),stale=$('t-st').value==='1',S=stale?52.10:v('t-s'),dv=v('t-d')*v('t-dp')/100,r=v('t-r')/100,sp=v('t-sp')/1e4,bf=v('t-bf')/1e4,d=v('t-days');
+ const not=n*s0,eq=n*(S-s0),dvd=n*dv,fin=not*(dir>0?r+sp:r-sp-bf)*d/360;
+ const mtm=dir*(eq+dvd-fin);const live=dir*(n*(v('t-s')-s0)+dvd-fin);
+ $('t-px').textContent=usd(mtm);
+ kv('t-kv',[['Notional',usd(not)],['Equity leg',usd(eq)],['Dividend leg',usd(dvd)],['Financing accrual',usd(fin)],['Fin. rate used',f((dir>0?r+sp:r-sp-bf)*100,2)+'%'],['Breakeven price',f(s0+(fin-dvd)/n,2)]]);
+ $('t-n').textContent=(stale?`Stale-price error: ${usd(mtm-live)} on this one line. In a PB book with thousands of lines, a feed that saves T-1 closes as final produces a book-wide P&L jump, wrong reset cashflows, and wrong margin calls. `:'')+(dir<0?'Short side: the client pays the performance and receives funding minus spread minus the borrow fee. The same trade shown with a negative quantity looks almost identical in a screen dump. That\'s the "direction inferred from sign" problem: downstream teams have to know the convention to read it.':'Financing is ACT/360 on the reset notional. At the next reset, the MTM is paid out in cash and the notional is re-struck at the new fixing.')};
+$('f-trs').addEventListener('input',runTRS);
+
+/* ---------- Autocall ---------- */
+const acMC=(p,bump)=>{const R=rng(7),dpo=p.ki==='d'?Math.round(252/p.f):1,dt=1/(p.f*dpo),dr=(p.r-p.q-p.s*p.s/2)*dt,vs=p.s*Math.sqrt(dt),no=Math.round(p.T*p.f);
+ let pv=0,life=0,kil=0;const ends=new Array(no+1).fill(0),paths=[];
+ for(let k=0;k<p.n;k++){let S=bump,ki=false,un=0,done=false;const keep=k<14,pp=keep?[[0,S]]:null;
+  for(let o=1;o<=no;o++){for(let j=0;j<dpo;j++){S*=Math.exp(dr+vs*gs(R));if(p.ki==='d'&&S<p.kib)ki=true}
+   const t=o/p.f,df=Math.exp(-p.r*t);if(keep)pp.push([t,S]);
+   if(S>=p.cb){pv+=p.c/p.f*(p.m?un+1:1)*df;un=0}else un++;
+   if(o<no&&S>=p.acb){pv+=df;life+=t;ends[o]++;done=true;break}}
+  if(!done){const df=Math.exp(-p.r*p.T);if(p.ki==='e')ki=S<p.kib;if(ki&&S<1){pv+=S*df;kil++;ends[0]++}else{pv+=df;ends[no]++}life+=p.T}
+  if(keep)paths.push(pp)}
+ return{pv:pv/p.n,life:life/p.n,kil:kil/p.n,ends,paths,no}};
+const runAC=()=>{$('a-px').textContent='running…';setTimeout(()=>{
+ const p={T:Math.max(1,Math.round(v('a-T'))),f:v('a-f'),acb:v('a-acb')/100,cb:v('a-cb')/100,kib:v('a-kib')/100,c:v('a-c')/100,ki:$('a-ki').value,s:v('a-v')/100,r:v('a-r')/100,q:v('a-q')/100,n:+$('a-n').value,m:$('a-m').checked};
+ const b=acMC(p,1),u=acMC(p,1.01),d=acMC(p,.99),delta=(u.pv-d.pv)/2*100;
+ $('a-px').textContent=f(b.pv*100,2)+'%';
+ kv('a-kv',[['Issuer margin @100',f(100-b.pv*100,2)+'%'],['Expected life',f(b.life,2)+' y'],['P(KI loss)',f(b.kil*100,1)+'%'],['Delta per 1%',f(delta,3)+'%'],['Paths × obs',p.n+' × '+b.no]]);
+ const lab=o=>o===0?'Matured, KI loss':o===b.no?'Matured at par':'Called '+(o/p.f).toFixed(2)+'y';
+ const ord=[...Array(b.no-1).keys()].map(i=>i+1).concat([b.no,0]);
+ $('a-rows').innerHTML=ord.map(o=>{const pr=b.ends[o]/p.n*100;return`<div class="r"><span>${lab(o)}</span><span class="t"><i style="width:${Math.min(pr,100)}%"></i></span><span>${f(pr,1)}%</span></div>`}).join('');
+ plot($('a-fig'),b.paths.map(pp=>({pts:pp.map(x=>[x[0],x[1]*100]),o:.45,w:1})),{hl:[{y:p.acb*100,t:'autocall '+p.acb*100+'%'},{y:p.cb*100,t:'coupon '+p.cb*100+'%'},{y:p.kib*100,t:'knock-in '+p.kib*100+'%'}],vl:[...Array(b.no).keys()].map(i=>(i+1)/p.f),xl:'years → (sampled at obs dates)',fy:y=>y.toFixed(0)+'%'})},20)};
+$('a-run').addEventListener('click',runAC);
+
+/* ---------- Payoff lab ---------- */
+const showFor=()=>{const k=$('p-k').value;document.querySelectorAll('#f-pl [data-for]').forEach(l=>l.style.display=l.dataset.for===k?'':'none');$('p-K').parentElement.style.display=k==='cq'?'none':''};
+$('p-k').addEventListener('change',()=>{showFor();runPL()});showFor();
+const runPL=()=>{$('p-px').textContent='pricing…';setTimeout(()=>{
+ const k=$('p-k').value,K=v('p-K')/100*100,T=v('p-T'),s=v('p-v')/100,r=v('p-r')/100,rho=Math.max(-1,Math.min(1,v('p-rho'))),c=v('p-c')/100,cap=v('p-cap')/100,flo=v('p-flo')/100,gf=v('p-gf')/100,n=+$('p-n').value;
+ const R=rng(42),st=Math.max(1,Math.round(12*T)),dt=T/st,dr=(r-s*s/2)*dt,vs=s*Math.sqrt(dt),rc=Math.sqrt(1-rho*rho),DF=Math.exp(-r*T);let sum=0,sq=0;
+ for(let i=0;i<n;i++){let S=100,S2=100,av=0,cl=0,pr=100;
+  for(let j=0;j<st;j++){const z1=gs(R);S*=Math.exp(dr+vs*z1);if(k==='bk'){const z2=rho*z1+rc*gs(R);S2*=Math.exp(dr+vs*z2)}av+=S;if(k==='cq'){cl+=Math.min(cap,Math.max(flo,S/pr-1));pr=S}}
+  let x;if(k==='eu')x=Math.max(S-K,0);else if(k==='as')x=Math.max(av/st-K,0);else if(k==='bk')x=Math.max((S+S2)/2-K,0);
+  else if(k==='rc')x=100*c*T+(S>=K?100:100*S/K);else x=100*Math.max(gf,cl);
+  x*=DF;sum+=x;sq+=x*x}
+ const m=sum/n,se=Math.sqrt(Math.max(sq/n-m*m,0)/n);$('p-px').textContent=f(m,3);
+ const rows=[['Std error',f(se,3)],['95% CI ±',f(1.96*se,3)],['Steps',st+' monthly']];let note='';
+ if(k==='eu'){const b=bs(100,K,T,r,0,s,true).price;rows.push(['BS closed form',f(b,3)],['MC − BS',f(m-b,3)]);note='Sanity check: MC should land within about 2 standard errors of Black-Scholes. This is the first regression test any pricing library runs, and "valuation engine failures" in production often begin as a model that quietly stopped passing it.'}
+ if(k==='as'){const b=bs(100,K,T,r,0,s,true).price;rows.push(['European (BS)',f(b,3)],['Asian / Euro',f(m/b*100,0)+'%']);note='Averaging lowers effective vol (≈σ/√3 for continuous averaging), so the Asian is cheaper. Every past fixing is locked into the payoff, so if one is missing or wrong, the whole remaining valuation is wrong.'}
+ if(k==='bk'){const sb=s*Math.sqrt((1+rho)/2);rows.push(['Approx basket σ',f(sb*100,1)+'%'],['BS @ basket σ',f(bs(100,K,T,r,0,sb,true).price,3)]);note='The basket call is long correlation. Moment-matching with basket σ = σ·√((1+ρ)/2) is a quick check, close but not exact because a sum of lognormals isn\'t lognormal.'}
+ if(k==='rc'){const put=bs(100,K,T,r,0,s,false).price,dec=100*DF+100*c*T*DF-(100/K)*put;rows.push(['Bond + coupon PV',f(100*DF+100*c*T*DF,3)],['Short put (100/K)·P',f(-(100/K)*put,3)],['Decomposition',f(dec,3)]);note='Reverse convertible = zero-coupon bond + coupons − (100/K) puts struck at K. If the price is below 100, the issuer is earning margin; the coupon that makes it worth exactly 100 is the "fair coupon". Raise vol and watch the fair value drop.'}
+ if(k==='cq')note='Price as a % of notional. Payoff = max(global floor, Σ monthly returns clipped to [local floor, local cap]). Under flat-vol GBM this looks harmless; in production the price depends on forward skew, which is why cliquets need stochastic or LSV models and are the classic source of model-risk losses.';
+ kv('p-kv',rows);$('p-n').textContent=note},20)};
+$('p-run').addEventListener('click',runPL);
+
+/* ---------- Var swap ---------- */
+const runVS=()=>{const s=v('v-s')/100,K=v('v-K'),Nv=v('v-N'),R=rng(v('v-seed')|0),b=$('v-b').value,dt=1/252;let S=100;const px=[100];
+ for(let i=1;i<=252;i++){S*=Math.exp(-s*s/2*dt+s*Math.sqrt(dt)*gs(R));px.push(S)}
+ const obs=px.slice();if(b==='f')obs[120]=px[120]*1.10;if(b==='s')obs[120]=obs[119];
+ const use=b==='m'?obs.filter((_,i)=>i!==120):obs;
+ const rv=arr=>{let q=0;for(let i=1;i<arr.length;i++){const l=Math.log(arr[i]/arr[i-1]);q+=l*l}return Math.sqrt(252/(arr.length-1)*q)*100};
+ const clean=rv(px),bad=rv(use),Nvar=Nv/(2*K),pnl=Nvar*(bad*bad-K*K),pc=Nvar*(clean*clean-K*K);
+ $('v-px').textContent=usd(pnl);
+ kv('v-kv',[['Realized vol',f(bad,2)+'%'],['Clean realized',f(clean,2)+'%'],['Variance notional',usd(Nvar)],['P&L error vs clean',usd(pnl-pc)],['Returns used N',String(use.length-1)]]);
+ plot($('v-fig'),[{pts:obs.map((y,i)=>[i,y])}],{mk:b==='c'?[]:[[120,obs[120],b==='f'?'fat-finger':b==='s'?'stale':'skipped']],xl:'trading day →',fy:y=>y.toFixed(0)})};
+$('f-vs').addEventListener('input',runVS);
+
+/* ---------- flow & tables ---------- */
+const FL=[['Trade capture','Trader or upstream system books economics: product template, legs, underlyings, barriers, counterparty.','Breaks: direction ambiguity, wrong template'],
+['Translation / enrichment','Upstream feeds (e.g. a PB swap platform) converted to the internal model; tickers mapped; schedules generated.','Breaks: SwapOne conversion, ticker mapping, schedule gen'],
+['Static & reference data','Instruments, calendars, counterparties, index definitions, corporate-action adjustments.','Breaks: instrument feed, CMDB dependency'],
+['Market data & fixings','Spots, closes, vol surfaces, curves, dividends, plus the trade-specific fixings history.','Breaks: stale .MID, Reuters gaps, manual fixings'],
+['Valuation (model library on grid)','Model-library pricers (MFL) run per trade on the compute grid: PV and Greeks via bumps.','Breaks: grid contention, engine failures, slow runs'],
+['Risk & P&L','Aggregate Greeks, scenarios, P&L explain (delta·ΔS + ½γΔS² + vega·Δσ + θ + new trades + unexplained).','Breaks: missing upstream feeds, timing'],
+['Lifecycle events','Resets, coupons, observations, autocall, KI, exercise, unwind, maturity, corporate actions.','Breaks: autocalled trades still live, IA after unwind'],
+['Downstream feeds','Payments, settlements, collateral/IA, finance, regulatory reporting, risk warehouses.','Breaks: feed delays, regeneration, timeouts']];
+$('flowgrid').innerHTML=FL.map((x,i)=>`<div><span class="n">0${i+1}</span><b>${x[0]}</b><p>${x[1]}</p><span class="br">${x[2]}</span></div>`).join('');
+const EV=[['Fixing / observation','All path-dependent: Asian, autocall, cliquet, var swap, QIS','Capture the official price for the date, mark it fixed, re-value','Missing or stale fixing; source mismatch; corrections after use'],
+['Reset','TRS, PB, ETF swaps','Cash-settle MTM, re-strike notional, start new accrual','Reset at wrong price; schedule not found'],
+['Dividend / distribution','TRS (pass-through), all forwards','Generate div cashflow on ex/pay dates; adjust forwards','Missed ex-date; gross vs net mismatch'],
+['Coupon','Notes: autocall, RC, CRAN','Evaluate condition, generate payment, update memory state','Coupon schedule wrong; memory state lost'],
+['Autocall / KI','Autocallables, barrier RC','Flip trade status, generate redemption, stop risk','Trade remains live after call'],
+['Issuer call / exercise','Callables, American/Bermudan options','Record decision, terminate or settle','Decision not captured'],
+['Partial / full unwind','Swaps, notes','Reduce quantity, settle, release collateral (IA)','IA disputes after unwind; lots misaligned'],
+['Corporate action','Any single-stock underlying','Adjust quantity, strike, barriers, underlying ID','Not applied, so quantities and barriers are wrong'],
+['Maturity','All','Final payoff, settle, archive','Matured trades lingering; cleanup confusion']];
+$('evt').tBodies[0].innerHTML=EV.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+const WK=[['Stale / T-1 prices saved as final; manual fixing corrections','No validation gate between ingestion and use; no as-of vs received-at timestamps','Data-quality gate before valuation: staleness, jump-size and completeness checks; bitemporal market data; corrections versioned with audit','Pull a month of fixing corrections: how many were caught by a check vs by a human?'],
+['"Could not translate trade", "could not map ticker"','Translation layer with no shared trade model; errors are free-text strings','Canonical trade schema, typed error codes, replayable idempotent conversion, a mapping-exception queue with owners','Count conversion errors by code / product / day; check whether failures can be replayed'],
+['Recon breaks, missing swaps','Recon run after the fact; no event lineage between systems','Event IDs carried end-to-end; continuous recon; one source of truth per field','Trace one PB swap from upstream booking to the risk feed: how many IDs does it pass through?'],
+['Direction unclear for autocallables','Economic meaning encoded implicitly (sign of quantity)','Explicit fields: buy/sell, payer/receiver, issuer/investor, kept alongside the sign for compatibility','List every consumer of the quantity sign before proposing anything'],
+['Autocalled trades still live; IA disputes after unwind','Lifecycle is not an explicit state machine; events don\'t reach every consumer','Explicit trade states and allowed transitions; event-sourced lifecycle; downstream gets events, not snapshots','Query trades past their autocall/maturity date still flagged live'],
+['Feed delays, regeneration, timeouts, grid contention','Batch chain without a dependency graph, SLAs or per-step metrics','DAG scheduler with SLAs, per-trade timing metrics, correlation ID per run, partial re-runs, capacity dashboards','Get the overnight batch timeline: critical path, slowest jobs, retry counts']];
+$('wk').tBodies[0].innerHTML=WK.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+const PL=[['1','Trades, positions, transits, lifecycle (Lesson 0)','Booking vs amend vs cancel vs terminate; position vs trade; book transfers','Trade/position classes, status enum, how a transit move is implemented, what selects trades for valuation'],
+['2','Variance swaps (Lesson 1)','Realized variance, vega vs variance notional, replication, additive mid-life MTM, CSA discounting','The var swap class, its stored running sum, the MFL call and the curve-resolution code path that threw'],
+['3','Market data & fixings (Lesson 2)','Fixings, Scheduled Trading Day, Disrupted Day, exchange calendars, fixing sources','Schedule generator and its calendar, the fixing capture job, how a missing fixing surfaces as an error'],
+['4','Capped structures (Lesson 3)','Call spreads, capped participation, skew between strikes, CCR exposure, SA-CCR option inputs','Where CapHeight is defined and populated; the CCR feed schema and its tests'],
+['5','Callable range accruals (Lesson 4)','Digital decomposition, skew on digitals, Bermudan call (LSM / PDE), accrual state','Range bounds and accrual-count storage; call event handling; the Dec release fields'],
+['6','CCR / P&L / accounting feeds','Exposure (PFE, EPE), P&L attribution, how valuations flow downstream','Every consumer of a valuation row, and what each does with a zero or missing PV']];
+$('pl').tBodies[0].innerHTML=PL.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+const QS=[['A trader asks why yesterday\'s P&L on an autocall book shows a large "unexplained" bucket. Name three data causes before any model cause.','1) A stale or wrong spot or close used in today\'s or yesterday\'s run. 2) An observation fixing missing or corrected after the run, changing coupon or call state. 3) A trade whose lifecycle status changed (autocalled, KI) but wasn\'t processed, so it\'s still valued as live. Model causes (surface recalibration) come after you rule these out.'],
+['Why does the incident list contain mostly data and integration problems rather than pricing-model bugs?','Model code changes rarely and is heavily tested against closed forms. Data and integration change every day, cross team boundaries and have the least validation. In a mature exotics system, most production risk sits at the boundaries.'],
+['What is the single most useful field to add to every valuation result?','The as-of identity of its inputs: which market data set, which fixings version, which trade version, plus a run correlation ID. Then "why did this PV change?" becomes a diff instead of an investigation.']];
+$('qs').innerHTML=QS.map(q=>`<details class="prod"><summary><span class="nm" style="font-size:17px">${esc(q[0])}</span><span class="box">+</span></summary><p style="padding:0 4px 16px;font-size:15.5px;max-width:75ch">${esc(q[1])}</p></details>`).join('');
+
+
+/* ---------- glossary ---------- */
+const GL=[['Fixing','Official price of an underlying on a given date from a named source, used to compute a payment. Once taken, it is part of the trade.'],
+['Initial fixing / strike date','Day the reference level is set. Barriers and strikes are usually % of it.'],
+['Observation date','Scheduled date on which a fixing is taken and a condition (coupon, call, accrual) is checked.'],
+['Scheduled Trading Day','ISDA term: a day the exchange is scheduled to be open. Schedules must use the underlying exchange\'s calendar.'],
+['Disrupted Day','Scheduled to trade but didn\'t open, closed early, or was suspended. The fixing is postponed, up to a limit.'],
+['Calculation agent','Party (usually the dealer) that determines amounts and resolves disruptions.'],
+['RIC','Reuters Instrument Code, e.g. BIP.TO. The suffix names the exchange (.TO = Toronto, .N = NYSE).'],
+['Realized variance','Annualized average of squared daily log returns over the observation period.'],
+['Vega notional','Var swap P&L per 1 vol point near the strike.'],
+['Variance notional','Vega notional / (2 × strike). The multiplier on (σ² − K²).'],
+['Replication','Building a payoff from tradable instruments. A var swap is replicated by a 1/K² strip of OTM options.'],
+['Skew / smile','Implied vol varying by strike. Equity puts trade at higher vol, so the surface slopes down.'],
+['Forward','Expected future price: S·e^{(r−q)T}. Needs the rate curve, dividends and repo.'],
+['Discount factor (DF)','Value today of 1 paid at a future date, from the discount curve.'],
+['CSA','Credit Support Annex. The collateral agreement that sets collateral currency and therefore the discount curve.'],
+['OIS curve','Curve built from overnight rates (SOFR USD, CORRA CAD, €STR EUR). The standard discount curve for collateralized trades.'],
+['CDOR','Former Canadian term benchmark, discontinued in June 2024 and replaced by CORRA-based rates.'],
+['Cap','Maximum payoff. A capped call = call spread.'],
+['Cap height','Most likely the strike-to-cap distance, i.e. the maximum payoff. Confirm the field definition in code.'],
+['Call spread','Long call K₁ + short call K₂. Bounded payoff, cheaper than a call.'],
+['Participation','Share of underlying performance the investor receives (e.g. 120% up to a cap).'],
+['Digital (binary)','Pays a fixed amount if a condition is met. Price = −∂Call/∂K, so it is skew-sensitive.'],
+['Range accrual','Coupon accrues only on days the underlying is inside a range.'],
+['Callable','Issuer may redeem early on set dates (a Bermudan option held by the issuer).'],
+['Autocallable','Redeems automatically if the underlying is above a barrier on an observation date.'],
+['Bermudan','Exercisable on a discrete set of dates. Priced by backward induction or Longstaff–Schwartz MC.'],
+['Reverse convertible (RevCon)','Bond + short put. High coupon; below strike, investor receives shares or their cash value.'],
+['Rolling futures index','Index holding futures that rolls to the next contract on a schedule. Return includes roll yield.'],
+['MC script product','Payoff defined in a scripting language and priced by a generic Monte Carlo engine.'],
+['MFL','Mathematical Finance Libraries: the quant pricing library TraderEH calls.'],
+['Transit','Canadian bank code for an organizational unit. Here likely the book or cost centre that owns a position.'],
+['Book transfer','Moving a position between books or transits. Usually terminate + new trade, linked by lineage.'],
+['Amendment','Change to a live trade\'s terms, creating a new version.'],
+['Cancel','Trade removed as if it never existed (booking error). No cashflow.'],
+['Termination / unwind','Contract ended early with a settlement payment. Partial unwinds reduce the notional.'],
+['Novation','Replacing one counterparty with another. Old trade ends, new one begins.'],
+['CCR','Counterparty credit risk: loss if the counterparty defaults while owing you positive MTM.'],
+['PFE / EPE','Potential future exposure (high percentile of simulated exposure) / expected positive exposure (its average).'],
+['SA-CCR','Basel standardized CCR method. Uses adjusted notional, maturity factor and supervisory delta (options use strike).'],
+['IA','Independent Amount: extra collateral posted beyond MTM, often reset on unwinds.'],
+['P&L explain','Attribution of daily P&L to delta, gamma, vega, theta, new trades and unexplained.']];
+const renderG=()=>{const q=$('gq').value.trim().toLowerCase();$('gl').innerHTML=GL.filter(x=>!q||(x[0]+' '+x[1]).toLowerCase().includes(q)).map(x=>`<div><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join('')||'<p class="note">No term matches. Try a shorter word.</p>'};
+$('gq').addEventListener('input',renderG);renderG();
+
+/* ---------- var swap MTM ---------- */
+const CV={sofr:.04,corra:.025,fund:.046};
+const runVM=()=>{const dir=v('m-dir'),K=v('m-K'),Nv=v('m-N'),NT=Math.max(1,v('m-T')),t=Math.min(Math.max(0,v('m-t')),NT),rv=v('m-r'),iv=v('m-i'),cap=v('m-c'),cv=$('m-cv').value;
+ const Nvar=Nv/(2*K),w=t/NT,E=w*rv*rv+(1-w)*iv*iv;let ef=Math.sqrt(E);const capped=cap>0&&ef>cap*K;if(capped)ef=cap*K;
+ const tau=(NT-t)/252,log=$('m-log');
+ if(cv==='none'){$('m-px').textContent='EXCEPTION';log.style.display='block';log.textContent=`ValuationException: no discount curve resolved\n  product=VarianceSwap ccy=CAD csa=CSA-NEW\n  lookup(ccy, csa, product) -> null\n  MFL.Price(...) not called; trade excluded from valuation run`;
+  kv('m-kv',[['Variance notional',usd(Nvar)],['E[final vol]',f(Math.sqrt(E),2)],['Undiscounted MTM',usd(dir*Nvar*(ef*ef-K*K))]]);
+  $('m-n').textContent='Everything except the discount factor is computable, so the economics are known to within a fraction of a percent, but the trade is still excluded. That\'s the asymmetry to remember: a small numerical input caused a total failure. A good design reports the exception and also a flagged, undiscounted estimate so risk and P&L aren\'t blind.';return}
+ log.style.display='none';const DF=Math.exp(-CV[cv]*tau),mtm=dir*Nvar*DF*(ef*ef-K*K),base=dir*Nvar*Math.exp(-CV.sofr*tau)*(ef*ef-K*K);
+ $('m-px').textContent=usd(mtm);
+ kv('m-kv',[['Variance notional',usd(Nvar)],['Realized part (var)',f(w*rv*rv,1)],['Implied part (var)',f((1-w)*iv*iv,1)],['E[final vol]',f(Math.sqrt(E),2)+(capped?' → cap '+f(ef,1):'')],['DF to settle',f(DF,5)],['vs SOFR curve',usd(mtm-base)]]);
+ $('m-n').textContent=`Expected final variance is the time-weighted average of variances (${f(w*100,0)}% realized, ${f((1-w)*100,0)}% implied), not of vols. Switching curves changes PV by ${usd(Math.abs(mtm-base))}, which is ${f(Math.abs(mtm-base)/Math.max(1,Math.abs(base))*100,2)}% of MTM. Curve choice matters for correctness, but its numerical effect is small next to vol.${capped?' Cap is approximated by capping expected vol; a proper treatment prices the cap as an option on realized variance.':''}`};
+$('f-vm').addEventListener('input',runVM);
+
+/* ---------- fixing calendar ---------- */
+const HNY=['1-1','1-19','2-16','4-3','5-25','6-19','7-3','9-7','11-26','12-25'],HTS=['1-1','2-16','4-3','5-18','7-1','8-3','9-7','10-12','12-25','12-28'];
+const MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const key=d=>(d.getMonth()+1)+'-'+d.getDate();
+const openOn=(d,c)=>{const w=d.getDay();if(w===0||w===6)return false;const k=key(d);if(c==='ny')return!HNY.includes(k);if(c==='tsx')return!HTS.includes(k);return!HNY.includes(k)&&!HTS.includes(k)};
+const roll=(d0,c,rl)=>{if(rl==='n')return d0;let d=new Date(d0);while(!openOn(d,c))d.setDate(d.getDate()+1);if(rl==='mf'&&d.getMonth()!==d0.getMonth()){d=new Date(d0);while(!openOn(d,c))d.setDate(d.getDate()-1)}return d};
+const fd=d=>`${MO[d.getMonth()]} ${d.getDate()} (${WD[d.getDay()]})`;
+const runFC=()=>{const day=Math.min(28,Math.max(1,Math.round(v('c-d')||1))),cal=$('c-cal').value,rl=$('c-rl').value;let bad=0;
+ const rows=MO.map((m,i)=>{const raw=new Date(2026,i,day),sc=roll(raw,cal,rl),ok=openOn(sc,'tsx');if(!ok)bad++;
+  const why=ok?'TSX close available':(sc.getDay()%6===0?'Weekend: no close':'TSX holiday: no close');
+  return`<tr><td>${m}</td><td style="white-space:nowrap">${fd(raw)}</td><td style="white-space:nowrap">${fd(sc)}</td><td>${ok?'OK':'<b>MISSING FIXING</b>'} · ${why}</td></tr>`}).join('');
+ $('c-tb').innerHTML='<tr><th>Month</th><th>Contract date</th><th>Scheduled</th><th>Fixing status</th></tr>'+rows;
+ $('c-px').textContent=bad+' / 12'};
+$('f-fc').addEventListener('input',runFC);
+
+/* ---------- capped call ---------- */
+const runCS=()=>{const S=v('s-S'),K1=v('s-K'),h=Math.max(1,v('s-h')),K2=K1+h,T=Math.max(.05,v('s-T')),s1=v('s-v')/100,s2=Math.max(.01,s1-v('s-sk')/100),r=v('s-r')/100,q=v('s-q'),miss=$('s-x').value==='1';
+ const c1=bs(S,K1,T,r,0,s1,true),c2=bs(S,K2,T,r,0,s2,true),px=c1.price-c2.price;
+ $('s-px').textContent=f(px,3);
+ kv('s-kv',[['Uncapped call',f(c1.price,3)],['Cap saves client',f((1-px/c1.price)*100,0)+'%'],['Max payoff / unit',f(h,2)],['Our max liability',usd(h*q)],['Spread delta',f(c1.delta-c2.delta,3)],['Spread vega',f(c1.vega-c2.vega,3)]]);
+ const lo=Math.max(1,K1-40),hi=K2+40,pc=[],pu=[],pv=[];for(let i=0;i<=60;i++){const x=lo+(hi-lo)*i/60;pc.push([x,Math.min(Math.max(x-K1,0),h)]);pu.push([x,Math.max(x-K1,0)]);pv.push([x,bs(x,K1,T,r,0,s1,true).price-bs(x,K2,T,r,0,s2,true).price])}
+ plot($('s-fig'),[{pts:pu,o:.3,w:1.2},{pts:pc,w:2},{pts:pv,o:.6,w:1.2}],{hl:[{y:h,t:'cap height '+h}],mk:[[S,px,'today']],xl:'spot at expiry →'});
+ $('s-n').textContent=miss?`CapHeight missing: the CCR report sees a single call at ${K1} with no upper strike. Our liability looks unbounded (the faint line keeps rising), so SA-CCR treats it as one option instead of a long/short pair, and simulation-based PFE has no cap to apply. Exposure and capital are overstated, or the trade fails feed validation. Either way someone in CCR opens a ticket.`:`Bold line = capped payoff, faint = uncapped call, middle = value today. The client paid ${f(px,2)} per unit up front, so their remaining credit exposure to the bank is at most ${usd(h*q)}, and ours to them is about zero. The skew input matters: vol at K₂ below vol at K₁ makes the short call cheaper, so the spread costs more than a flat-vol model says.`};
+$('f-cs').addEventListener('input',runCS);
+
+/* ---------- range accrual ---------- */
+const runRA=()=>{const L=v('r-L'),U=Math.max(v('r-U'),L+1),c=v('r-c')/100,T=Math.min(5,Math.max(.5,v('r-T'))),s=v('r-v')/100,r=v('r-r')/100,q=v('r-q')/100,n=Math.round(252*T);
+ const pin=t=>{const sq=s*Math.sqrt(t),d2=K=>(Math.log(100/K)+(r-q-s*s/2)*t)/sq;return N(d2(L))-N(d2(U))};
+ let val=0,sp=0;for(let i=1;i<=n;i++){const t=i/252,p=pin(t);sp+=p;val+=c/252*Math.exp(-r*t)*p}
+ const R=rng(v('r-s')|0),dt=1/252;let S=100,inr=0;const path=[[0,100]];for(let i=1;i<=n;i++){S*=Math.exp((r-q-s*s/2)*dt+s*Math.sqrt(dt)*gs(R));if(S>L&&S<U)inr++;path.push([i,S])}
+ $('r-px').textContent=f(val*100,3)+'%';
+ kv('r-kv',[['If always in range',f(c*T*100,2)+'%'],['Expected accrual',f(sp/n*100,1)+'% of days'],['Sample path',inr+' / '+n+' days'],['Sample coupon',f(c*T*inr/n*100,2)+'%']]);
+ const days=[5,63,126,189,252,504,756,1008,1260].filter(d=>d<=n);
+ $('r-rows').innerHTML=days.map(d=>{const p=pin(d/252)*100;return`<div class="r"><span>Day ${d}</span><span class="t"><i style="width:${p}%"></i></span><span>${f(p,1)}%</span></div>`}).join('');
+ plot($('r-fig'),[{pts:path}],{hl:[{y:U,t:'upper '+U},{y:L,t:'lower '+L}],xl:'trading day →'})};
+$('f-ra').addEventListener('input',runRA);
+
+runVM();runFC();runCS();runRA();runBS();runTRS();runVS();runAC();runPL();
+}
+</script>
+</body>
+</html>
